@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.gif" alt="ClaudeTouchBar: the orange Claude mascot jumping, dancing in headphones, reading and cooking on top of a Touch Bar" width="100%">
+  <img src="docs/banner.gif" alt="ClaudeTouchBar: the orange Claude mascot jumping, dancing in headphones, mixing chemicals, reading, casting a spell and cooking on top of a Touch Bar" width="100%">
 </p>
 
 <p align="center">
@@ -24,8 +24,8 @@ always stay on the right.
 
 ## What you get
 
-- **A mascot that acts out the work.** He reads when Claude reads, cooks when Claude edits,
-  and throws confetti when it's done. [Meet them all](#the-mascots).
+- **A mascot that acts out the work.** He experiments while Claude thinks, reads when Claude
+  reads, cooks or casts spells when Claude edits, and throws confetti when it's done. [Meet them all](#the-mascots).
 - **Live status.** `Reading UserService.java`, `Editing LoginPage.java`, `Running npm`, with
   Claude Code's turning star while it's busy.
 - **A fuel gauge for your plan.** The upper three quarters of the ring are your 5-hour limit,
