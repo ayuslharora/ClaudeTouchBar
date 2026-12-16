@@ -126,7 +126,7 @@ final class Suggest {
 
     /// Finishes or replaces the word being typed, adds a space, then suggests the next one.
     func accept(_ index: Int) {
-        guard words.indices.contains(index), Detector.frontVSCode() != nil else { return }
+        guard words.indices.contains(index), Detector.mayPress() else { return }
         let word = words[index], partial = line.partial
         if word.hasPrefix(partial) {
             Keys.type(String(word.dropFirst(partial.count)) + " ")

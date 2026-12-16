@@ -40,7 +40,7 @@ final class Voice {
         if listening { stop(); return }
         guard Keys.hasAccess else { say("Turn on Accessibility first"); Keys.requestAccess(); return }
         guard let mode = Voice.mode() else { say("Type /voice in Claude first"); return }
-        guard Detector.frontVSCode() != nil else { return }
+        guard Detector.mayPress() else { return }
         tapMode = mode == "tap"
         listening = true
         catchReturn()
@@ -50,7 +50,7 @@ final class Voice {
             Keys.key(Keys.space, down: true)
             repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.033, repeats: true) { [weak self] _ in
                 // Never let a held Space reach another app.
-                guard Detector.frontVSCode() != nil else { self?.stop(); return }
+                guard Detector.frontHost() != nil else { self?.stop(); return }
                 Keys.key(Keys.space, down: true, autorepeat: true)
             }
         }
@@ -65,7 +65,7 @@ final class Voice {
         limit?.invalidate(); limit = nil
         repeatTimer?.invalidate(); repeatTimer = nil
         if tapMode {
-            if Detector.frontVSCode() != nil { Keys.tap(Keys.space) }
+            if Detector.mayPress() { Keys.tap(Keys.space) }
         } else {
             Keys.key(Keys.space, down: false)
         }
@@ -87,7 +87,7 @@ final class Voice {
                 let code = event.getIntegerValueField(.keyboardEventKeycode)
                 guard type == .keyDown, voice.listening, !Keys.isOurs(event), code == 36 || code == 76,
                       event.flags.isDisjoint(with: [.maskShift, .maskCommand, .maskControl, .maskAlternate]),
-                      Detector.frontVSCode() != nil else { return pass }
+                      Detector.frontHost() != nil else { return pass }
                 DispatchQueue.main.async { voice.finishAndSend() }
                 return nil
             }, userInfo: me)
@@ -116,7 +116,7 @@ final class Voice {
             let settled = Date().timeIntervalSince1970 - lastOutput > 0.4
             guard waited > 3 || (waited > 1 && settled) else { self.waitForWords(since: start); return }
             self.sending = false
-            if Detector.frontVSCode() != nil, self.maySend() { Keys.tap(Keys.returnKey) }
+            if self.maySend(), Detector.mayPress() { Keys.tap(Keys.returnKey) }
         }
     }
 }

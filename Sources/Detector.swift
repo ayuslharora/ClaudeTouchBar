@@ -1,19 +1,64 @@
 import AppKit
 
-/// Decides whether the bar should be up: VS Code is the front app AND a
-/// `claude` process is running in one of its integrated terminals.
+/// Decides whether the bar should be up: VS Code is the front app and `claude` is running in
+/// one of its integrated terminals, or Terminal is and `claude` is running in the selected tab.
 enum Detector {
-    static let vscodeIDs: Set<String> = ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders"]
+    private static let terminalID = "com.apple.Terminal"
+    private static let hostIDs: Set<String> = ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders", terminalID]
 
-    static func frontVSCode() -> NSRunningApplication? {
+    /// Where Claude can be typed to right now, as of the last check. Main thread only.
+    static var ready: [String] = []
+
+    /// The front app, if it is one that Claude can run in.
+    static func frontHost() -> NSRunningApplication? {
         guard let app = NSWorkspace.shared.frontmostApplication,
-              let id = app.bundleIdentifier, vscodeIDs.contains(id) else { return nil }
+              let id = app.bundleIdentifier, hostIDs.contains(id) else { return nil }
         return app
     }
 
-    /// The terminals of every `claude` started from a shell somewhere under `vscodePID`.
-    /// (A shell parent means the integrated terminal, not the extension panel.)
-    static func claudeTerminals(under vscodePID: pid_t) -> [String] {
+    /// Asked right before pressing a key for you. Terminal's tab is looked up again, because
+    /// you may have switched since the last check.
+    static func mayPress() -> Bool {
+        guard let host = frontHost() else { return false }
+        guard host.bundleIdentifier == terminalID else { return true }
+        guard let tab = selectedTab(of: host.processIdentifier, timeout: 0.3) else { return false }
+        return ready.contains(tab)
+    }
+
+    /// The terminals in `host` where Claude can be typed to. In Terminal, only the selected tab counts.
+    static func claudeTerminals(in host: NSRunningApplication) -> [String] {
+        let found = claudeTerminals(under: host.processIdentifier)
+        guard host.bundleIdentifier == terminalID, !found.isEmpty else { return found }
+        guard let tab = selectedTab(of: host.processIdentifier, timeout: 2) else { return [] }
+        return found.filter { $0 == tab }
+    }
+
+    /// `tty of selected tab of window 1`, asked of Terminal. The first time, macOS asks you to
+    /// allow it. Nil when you said no, or when the front window has no tabs, like Settings.
+    private static func selectedTab(of pid: pid_t, timeout: TimeInterval) -> String? {
+        func specifier(_ want: String, form: String, _ data: NSAppleEventDescriptor, of parent: NSAppleEventDescriptor) -> NSAppleEventDescriptor? {
+            let r = NSAppleEventDescriptor.record()
+            r.setDescriptor(.init(typeCode: code(want)), forKeyword: code("want"))
+            r.setDescriptor(.init(enumCode: code(form)), forKeyword: code("form"))
+            r.setDescriptor(data, forKeyword: code("seld"))
+            r.setDescriptor(parent, forKeyword: code("from"))
+            return r.coerce(toDescriptorType: code("obj "))
+        }
+        guard let window = specifier("cwin", form: "indx", .init(int32: 1), of: .null()),
+              let tab = specifier("prop", form: "prop", .init(typeCode: code("tcnt")), of: window),
+              let tty = specifier("prop", form: "prop", .init(typeCode: code("ttty")), of: tab) else { return nil }
+        let get = NSAppleEventDescriptor(eventClass: code("core"), eventID: code("getd"), targetDescriptor: .init(processIdentifier: pid),
+                                         returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+        get.setParam(tty, forKeyword: code("----"))
+        let reply = try? get.sendEvent(options: .waitForReply, timeout: timeout)
+        return reply?.paramDescriptor(forKeyword: code("----"))?.stringValue
+    }
+
+    private static func code(_ s: String) -> FourCharCode { s.utf8.reduce(0) { $0 << 8 | FourCharCode($1) } }
+
+    /// The terminals of every `claude` started from a shell somewhere under `hostPID`.
+    /// (A shell parent means a terminal, not VS Code's extension panel.)
+    private static func claudeTerminals(under hostPID: pid_t) -> [String] {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/ps")
         p.arguments = ["-axo", "pid=,ppid=,tty=,comm="]
@@ -41,7 +86,7 @@ enum Detector {
             var cur = pp
             var hops = 0
             while hops < 40, let up = parent[cur], up > 1 {
-                if up == vscodePID { found.append(terminal[pid] ?? ""); break }
+                if up == hostPID { found.append(terminal[pid] ?? ""); break }
                 cur = up
                 hops += 1
             }

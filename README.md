@@ -14,9 +14,9 @@
 doing, how much of your plan is left and what you were last working on. Talk to Claude, pick
 suggested words as you type, or answer a permission prompt, with one tap.
 
-It appears only while VS Code is in front and `claude` is running in its terminal. Anywhere
-else you keep your normal Touch Bar, and brightness, volume and the rest of the Control Strip
-always stay on the right.
+It appears only while `claude` is running in the app in front: in VS Code's terminal, or in the
+selected tab of Apple's Terminal. Anywhere else you keep your normal Touch Bar, and brightness,
+volume and the rest of the Control Strip always stay on the right.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Recording of the real Touch Bar: ready, word suggestions while typing, thinking, reading, editing, a permission prompt, done, the suggested reply commit and push being sent, then the recap gliding past" width="100%">
@@ -50,9 +50,9 @@ always stay on the right.
 
 ## Install
 
-You need a **MacBook Pro with a Touch Bar**, **macOS 12 or later**, **VS Code**, **Claude Code**
-and Apple's Command Line Tools. The limit ring also needs `jq`, and the mascot preview page
-needs Python with Pillow.
+You need a **MacBook Pro with a Touch Bar**, **macOS 12 or later**, **VS Code** or Apple's
+**Terminal**, **Claude Code** and Apple's Command Line Tools. The limit ring also needs `jq`, and
+the mascot preview page needs Python with Pillow.
 
 ```sh
 git clone https://github.com/ayuslharora/ClaudeTouchBar && cd ClaudeTouchBar
@@ -68,7 +68,10 @@ Then:
 1. **Allow Accessibility:** System Settings → Privacy & Security → Accessibility →
    **ClaudeTouchBar**. The app uses it to press keys when you tap a
    button, and to see what you type to Claude for word suggestions.
-2. **For the mic,** turn on voice in Claude Code with `/voice`.
+2. **For Terminal,** click **Allow** when macOS asks whether ClaudeTouchBar may control Terminal. The
+   app only asks it which tab is selected. You can change this later under Privacy & Security →
+   Automation.
+3. **For the mic,** turn on voice in Claude Code with `/voice`.
 
 From then on, starting a Claude session opens the app by itself.
 
@@ -152,7 +155,7 @@ chef gets three turns out of five.
 - **The buttons press keys in the window in front.** With several Claude sessions open, click in
   the one that's asking before you tap. For the mic, click in the Claude terminal first.
 - **Always presses `2`.** On a prompt with only Yes and No, that can mean No.
-- **It relies on a private Apple API** to show the bar over VS Code. If a macOS update removes
+- **It relies on a private Apple API** to show the bar over other apps. If a macOS update removes
   it, the app quits and you keep your normal Touch Bar.
 
 ## Privacy
@@ -162,9 +165,9 @@ chef gets three turns out of five.
   settings such as `API_KEY=…`, those settings are never shown.
 - **Local events.** Claude Code's hooks pass each event, including your prompts, to a socket that
   only your macOS user can open. The app uses what it shows and keeps none of it.
-- **Your typing.** To suggest words, the app sees key presses while VS Code is in front and Claude
-  is running. It keeps one only if Claude's own terminal received it at that moment, so your code
-  and other terminals are ignored. It remembers the current line, in memory only, and forgets it
+- **Your typing.** To suggest words, the app sees key presses while the bar is up. It keeps one
+  only if Claude's own terminal received it at that moment, so your code and other terminals are
+  ignored. It remembers the current line, in memory only, and forgets it
   when you press Return, click or switch apps. The suggestions come from macOS, on your Mac.
 - **The recap** comes from the end of the session log that Claude Code keeps in `~/.claude`. The
   app takes only the recap line.

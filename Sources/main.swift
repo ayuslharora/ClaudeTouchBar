@@ -41,19 +41,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func frontChanged() { evaluate() }
 
-    /// Show the bar only while VS Code is in front and Claude runs in its terminal.
+    /// Show the bar only while VS Code or Terminal is in front and Claude runs in it.
     private func evaluate() {
-        guard let vscode = Detector.frontVSCode() else { setShown(false); return }
+        guard let host = Detector.frontHost() else { setShown(false); return }
         guard !checking else { return }
         checking = true
-        let pid = vscode.processIdentifier
         queue.async { [weak self] in
-            let terminals = Detector.claudeTerminals(under: pid)
+            let terminals = Detector.claudeTerminals(in: host)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.checking = false
-                // Re-check that VS Code is still in front after the async work.
-                let stillFront = Detector.frontVSCode()?.processIdentifier == pid
+                // Re-check that the same app is still in front after the async work.
+                let stillFront = Detector.frontHost()?.processIdentifier == host.processIdentifier
+                Detector.ready = terminals
                 self.bar.suggest.terminals = terminals
                 self.bar.voice.terminals = terminals
                 self.setShown(!terminals.isEmpty && stillFront)

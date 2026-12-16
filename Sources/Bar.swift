@@ -145,9 +145,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
         ring.imagePosition = .imageOnly
         ring.setAccessibilityLabel("Plan limits")
         views["limits"] = ring
-        views["allow"] = Pill("Allow", tint: Theme.clayDeep, width: 78) { Keys.tap(Keys.returnKey) }
-        views["always"] = Pill("Always", width: 78) { Keys.tap(Keys.digit["2"]!) }
-        views["reject"] = Pill("Reject", width: 78) { Keys.tap(Keys.escape) }
+        views["allow"] = Pill("Allow", tint: Theme.clayDeep, width: 78) { if Detector.mayPress() { Keys.tap(Keys.returnKey) } }
+        views["always"] = Pill("Always", width: 78) { if Detector.mayPress() { Keys.tap(Keys.digit["2"]!) } }
+        views["reject"] = Pill("Reject", width: 78) { if Detector.mayPress() { Keys.tap(Keys.escape) } }
     }
 
     private static func identifiers(_ names: [String]) -> [NSTouchBarItem.Identifier] {
@@ -190,7 +190,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     /// Right arrow accepts Claude Code's suggestion, and does no harm if the cursor is
     /// somewhere else. Return follows only once that session says the reply is in its box.
     private func sendReply() {
-        guard let offer = model.offer, Detector.frontVSCode() != nil else { return }
+        guard let offer = model.offer, Detector.mayPress() else { return }
         guard Keys.hasAccess else { say("Turn on Accessibility first"); Keys.requestAccess(); return }
         sendingTo = (offer.session, Date())
         Keys.tap(Keys.rightArrow)
@@ -198,7 +198,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
 
     private func replyTaken(in session: String) {
         guard let s = sendingTo, s.session == session, Date().timeIntervalSince(s.since) < 2,
-              Detector.frontVSCode() != nil, model.current?.state != .permission else { return }
+              model.current?.state != .permission, Detector.mayPress() else { return }
         sendingTo = nil
         Keys.tap(Keys.returnKey)
     }
