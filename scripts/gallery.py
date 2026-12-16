@@ -20,6 +20,8 @@ NAMES = {
     "2-classic": dict(idle="Classic tricks", thinking="Classic puffs", reading="Classic file run", working="Classic file run",
                       alert="Classic arms up", done="Classic confetti", sleepy="Classic snooze"),
     "3-claude-fm-extra": dict(thinking="Slow sway"),
+    "4-wizard": dict(working="Code wizard"),
+    "5-scientist": dict(thinking="Mad scientist"),
 }
 def strip(folder, mood):
     frames = []

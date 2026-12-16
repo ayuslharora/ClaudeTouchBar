@@ -111,15 +111,17 @@ tokens.
 |:---:|---|---|
 | <img src="docs/ready.gif" width="150" alt="Dancing in headphones"> | **Ready** | Dances in his headphones while he waits for you |
 | <img src="docs/thinking.gif" width="150" alt="Swaying slowly"> | **Thinking** | Sways slowly, beside lines like "Mulling it over…" |
+| <img src="docs/scientist.gif" width="150" alt="A scientist in goggles checking the colour of a flask"> | **Thinking** | Mixes two chemicals, then holds the flask up to check the colour |
 | <img src="docs/reading.gif" width="150" alt="Reading a book in glasses"> | **Reading or searching** | Puts his glasses on and turns the pages |
 | <img src="docs/working.gif" width="150" alt="Cooking over a flame"> | **Editing or running** | Tosses dinner over a live flame |
+| <img src="docs/wizard.gif" width="150" alt="A wizard in a purple hat filling a page with code"> | **Editing or running** | Waves his wand, and the code writes itself |
 | <img src="docs/needs-you.gif" width="150" alt="Arms up with an exclamation mark"> | **Needs you** | Throws his arms up until you answer |
 | <img src="docs/done.gif" width="150" alt="Dancing in confetti"> | **Done** | Dances in confetti |
 | <img src="docs/resting.gif" width="150" alt="Napping"> | **Resting** | Naps after three quiet minutes |
 | <img src="docs/classic.gif" width="150" alt="The classic mascot jumping and winking"> | **Any time** | The classic Claude takes turns too: he jumps, winks, waddles and spins |
 
 When a moment has more than one mascot, they swap every 15 seconds. While Claude works, the
-chef gets three turns out of four.
+chef gets three turns out of five.
 
 ### Add your own
 
