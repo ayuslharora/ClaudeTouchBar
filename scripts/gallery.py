@@ -22,6 +22,7 @@ NAMES = {
     "3-claude-fm-extra": dict(thinking="Slow sway"),
     "4-wizard": dict(working="Code wizard"),
     "5-scientist": dict(thinking="Mad scientist"),
+    "6-detective": dict(reading="Bug detective"),
 }
 def strip(folder, mood):
     frames = []

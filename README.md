@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.gif" alt="ClaudeTouchBar: the orange Claude mascot jumping, dancing in headphones, mixing chemicals, reading, casting a spell and cooking on top of a Touch Bar" width="100%">
+  <img src="docs/banner.gif" alt="ClaudeTouchBar: the orange Claude mascot jumping, dancing in headphones, mixing chemicals, reading, hunting a bug with a magnifying glass, casting a spell and cooking on top of a Touch Bar" width="100%">
 </p>
 
 <p align="center">
@@ -24,8 +24,8 @@ always stay on the right.
 
 ## What you get
 
-- **A mascot that acts out the work.** He experiments while Claude thinks, reads when Claude
-  reads, cooks or casts spells when Claude edits, and throws confetti when it's done. [Meet them all](#the-mascots).
+- **A mascot that acts out the work.** He experiments while Claude thinks, reads or plays
+  detective when Claude reads, cooks or casts spells when Claude edits, and throws confetti when it's done. [Meet them all](#the-mascots).
 - **Live status.** `Reading UserService.java`, `Editing LoginPage.java`, `Running npm`, with
   Claude Code's turning star while it's busy.
 - **A fuel gauge for your plan.** The upper three quarters of the ring are your 5-hour limit,
@@ -113,6 +113,7 @@ tokens.
 | <img src="docs/thinking.gif" width="150" alt="Swaying slowly"> | **Thinking** | Sways slowly, beside lines like "Mulling it over…" |
 | <img src="docs/scientist.gif" width="150" alt="A scientist in goggles checking the colour of a flask"> | **Thinking** | Mixes two chemicals, then holds the flask up to check the colour |
 | <img src="docs/reading.gif" width="150" alt="Reading a book in glasses"> | **Reading or searching** | Puts his glasses on and turns the pages |
+| <img src="docs/detective.gif" width="150" alt="A detective in a brown jacket finding a bug with a magnifying glass"> | **Reading or searching** | Searches the page with his magnifying glass until he finds the bug |
 | <img src="docs/working.gif" width="150" alt="Cooking over a flame"> | **Editing or running** | Tosses dinner over a live flame |
 | <img src="docs/wizard.gif" width="150" alt="A wizard in a purple hat filling a page with code"> | **Editing or running** | Waves his wand, and the code writes itself |
 | <img src="docs/needs-you.gif" width="150" alt="Arms up with an exclamation mark"> | **Needs you** | Throws his arms up until you answer |
