@@ -110,15 +110,15 @@ tokens.
 | | When | What he does |
 |:---:|---|---|
 | <img src="docs/ready.gif" width="150" alt="Dancing in headphones"> | **Ready** | Dances in his headphones while he waits for you |
-| <img src="docs/thinking.gif" width="150" alt="Swaying slowly"> | **Thinking** | Sways slowly, beside lines like "Mulling it over…" |
+| <img src="docs/thinking.gif" width="150" alt="Swaying until a light bulb comes on"> | **Thinking** | Sways and looks up until a light bulb comes on, beside lines like "Mulling it over…" |
 | <img src="docs/scientist.gif" width="150" alt="A scientist in goggles checking the colour of a flask"> | **Thinking** | Mixes two chemicals, then holds the flask up to check the colour |
 | <img src="docs/reading.gif" width="150" alt="Reading a book in glasses"> | **Reading or searching** | Puts his glasses on and turns the pages |
 | <img src="docs/detective.gif" width="150" alt="A detective in a brown jacket finding a bug with a magnifying glass"> | **Reading or searching** | Searches the page with his magnifying glass until he finds the bug |
 | <img src="docs/working.gif" width="150" alt="Cooking over a flame"> | **Editing or running** | Tosses dinner over a live flame |
 | <img src="docs/wizard.gif" width="150" alt="A wizard in a purple hat filling a page with code"> | **Editing or running** | Waves his wand, and the code writes itself |
-| <img src="docs/needs-you.gif" width="150" alt="Arms up with an exclamation mark"> | **Needs you** | Throws his arms up until you answer |
-| <img src="docs/done.gif" width="150" alt="Dancing in confetti"> | **Done** | Dances in confetti |
-| <img src="docs/resting.gif" width="150" alt="Napping"> | **Resting** | Naps after three quiet minutes |
+| <img src="docs/needs-you.gif" width="150" alt="Hopping with wide eyes beside an exclamation mark"> | **Needs you** | Takes his headphones off and hops about until you answer |
+| <img src="docs/done.gif" width="150" alt="Dancing happily in confetti"> | **Done** | Dances for joy in confetti |
+| <img src="docs/resting.gif" width="150" alt="Asleep in a nightcap"> | **Resting** | Nods off in his nightcap after three quiet minutes, and sometimes wakes himself up |
 | <img src="docs/classic.gif" width="150" alt="The classic mascot jumping and winking"> | **Any time** | The classic Claude takes turns too: he jumps, winks, waddles and spins |
 
 When a moment has more than one mascot, they swap every 15 seconds. While Claude works, the
