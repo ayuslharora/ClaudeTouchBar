@@ -1,0 +1,5 @@
+{
+  "name": "touchbar-reply",
+  "version": "0.1.0",
+  "description": "Shows Claude Code's suggested reply on the Touch Bar, for ClaudeTouchBar. Changes nothing in Claude Code itself."
+}

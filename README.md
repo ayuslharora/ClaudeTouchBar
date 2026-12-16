@@ -1,0 +1,184 @@
+<p align="center">
+  <img src="docs/banner.gif" alt="ClaudeTouchBar: the orange Claude mascot jumping, dancing in headphones, reading and cooking on top of a Touch Bar" width="100%">
+</p>
+
+<p align="center">
+  <img alt="macOS 12+" src="https://img.shields.io/badge/macOS-12%2B-141413">
+  <img alt="Touch Bar MacBook Pro" src="https://img.shields.io/badge/Touch%20Bar-MacBook%20Pro-141413">
+  <img alt="Swift, no dependencies" src="https://img.shields.io/badge/Swift-no%20dependencies-D97757">
+  <img alt="No network access" src="https://img.shields.io/badge/network-none-D97757">
+  <img alt="MIT licence for the code, not the artwork" src="https://img.shields.io/badge/code-MIT-141413">
+</p>
+
+**ClaudeTouchBar puts Claude Code on your MacBook Pro's Touch Bar.** See what Claude is
+doing, how much of your plan is left and what you were last working on. Talk to Claude, pick
+suggested words as you type, or answer a permission prompt, with one tap.
+
+It appears only while VS Code is in front and `claude` is running in its terminal. Anywhere
+else you keep your normal Touch Bar, and brightness, volume and the rest of the Control Strip
+always stay on the right.
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Recording of the real Touch Bar: ready, word suggestions while typing, thinking, reading, editing, a permission prompt, done, the suggested reply commit and push being sent, then the recap gliding past" width="100%">
+</p>
+
+## What you get
+
+- **A mascot that acts out the work.** He reads when Claude reads, cooks when Claude edits,
+  and throws confetti when it's done. [Meet them all](#the-mascots).
+- **Live status.** `Reading UserService.java`, `Editing LoginPage.java`, `Running npm`, with
+  Claude Code's turning star while it's busy.
+- **A fuel gauge for your plan.** The upper three quarters of the ring are your 5-hour limit,
+  the lower quarter your weekly one. They drain as you go and turn red at 10%. The centre
+  counts down to the next 5-hour reset, and a tap shows the exact numbers.
+- **A recap when you come back.** After a few minutes away, Claude Code's one-line summary of
+  the session glides past like a news ticker.
+- **One-tap permissions.** **Allow · Always · Reject** take over the bar when Claude asks.
+- **Talk.** Tap the mic to start Claude Code's own `/voice`. Press Return to stop and send, or
+  tap again to stop and keep editing.
+- **Word suggestions.** While you type to Claude, the bar offers the next words, as macOS does
+  in other apps. They disappear 3 seconds after you stop, and stay away while you speak.
+- **Send the suggested reply.** When Claude Code suggests what to say next, such as
+  `commit and push`, it becomes a button. One tap sends it.
+- **Private by design.** No network access, and nothing about your work is stored. [More](#privacy).
+
+![Word suggestions while typing to Claude](docs/suggestions.png)
+![A permission prompt on the Touch Bar: Allow, Always, Reject](docs/permission.png)
+![Claude Code's suggested reply as a button: commit and push](docs/reply.png)
+![The plan limits after tapping the ring](docs/limits.png)
+![The session recap gliding along the Touch Bar](docs/recap.png)
+
+## Install
+
+You need a **MacBook Pro with a Touch Bar**, **macOS 12 or later**, **VS Code**, **Claude Code**
+and Apple's Command Line Tools. The limit ring also needs `jq`, and the mascot preview page
+needs Python with Pillow.
+
+```sh
+git clone https://github.com/ayuslharora/ClaudeTouchBar && cd ClaudeTouchBar
+make install                        # build it and copy it to ~/Applications
+python3 scripts/hooks.py install    # connect it to Claude Code
+claude plugin marketplace add ./mod
+claude plugin install touchbar-reply@claudetouchbar    # suggested replies
+make start
+```
+
+Then:
+
+1. **Allow Accessibility:** System Settings → Privacy & Security → Accessibility →
+   **ClaudeTouchBar**. The app uses it to press keys when you tap a
+   button, and to see what you type to Claude for word suggestions.
+2. **For the mic,** turn on voice in Claude Code with `/voice`.
+
+From then on, starting a Claude session opens the app by itself.
+
+<details>
+<summary>Keeping the permission across rebuilds</summary>
+
+macOS ties Accessibility to an app's signature. If your keychain has a code-signing certificate
+named `ClaudeTouchBar Local Signing` (self-signed is fine), `make` uses it and the permission
+survives every rebuild. Without one, each changed build counts as a new app. Run this, then
+switch it on again:
+
+```sh
+tccutil reset Accessibility dev.local.ClaudeTouchBar
+```
+</details>
+
+<details>
+<summary>What the <code>touchbar-reply</code> mod does</summary>
+
+Claude Code shares its suggested reply only with mods, so this small one in `mod/` passes it to the
+app. It changes nothing in Claude Code. It notices when the prompt box changes, to know whether the
+suggestion is still there, but never sends what you type. A tap presses Right arrow to accept the
+suggestion, and presses Return only once the mod confirms that it is in the box. It needs Claude Code
+2.1.287 or later, with **Prompt suggestions** on in `/config`.
+</details>
+
+<details>
+<summary>What <code>hooks.py install</code> changes</summary>
+
+It backs up `~/.claude/settings.json`, then adds a small hook script to seven events (session
+start and end, your prompts, tool use, notifications and finishing). If your status line command
+starts with `input=$(cat);`, it also adds one step there to save your plan limits. Your status
+line text stays the same. Each hook takes about 10 ms, sends nothing back to Claude and uses no
+tokens.
+</details>
+
+## The mascots
+
+| | When | What he does |
+|:---:|---|---|
+| <img src="docs/ready.gif" width="150" alt="Dancing in headphones"> | **Ready** | Dances in his headphones while he waits for you |
+| <img src="docs/thinking.gif" width="150" alt="Swaying slowly"> | **Thinking** | Sways slowly, beside lines like "Mulling it over…" |
+| <img src="docs/reading.gif" width="150" alt="Reading a book in glasses"> | **Reading or searching** | Puts his glasses on and turns the pages |
+| <img src="docs/working.gif" width="150" alt="Cooking over a flame"> | **Editing or running** | Tosses dinner over a live flame |
+| <img src="docs/needs-you.gif" width="150" alt="Arms up with an exclamation mark"> | **Needs you** | Throws his arms up until you answer |
+| <img src="docs/done.gif" width="150" alt="Dancing in confetti"> | **Done** | Dances in confetti |
+| <img src="docs/resting.gif" width="150" alt="Napping"> | **Resting** | Naps after three quiet minutes |
+| <img src="docs/classic.gif" width="150" alt="The classic mascot jumping and winking"> | **Any time** | The classic Claude takes turns too: he jumps, winks, waddles and spins |
+
+When a moment has more than one mascot, they swap every 15 seconds. While Claude works, the
+chef gets three turns out of four.
+
+### Add your own
+
+1. Make a folder in `mascot/`, such as `mascot/4-mine`.
+2. Add PNGs named after a moment: `idle`, `thinking`, `reading`, `working`, `alert`, `done` or
+   `sleepy`. Number them to animate at 8 frames a second: `idle-1.png`, `idle-2.png`…
+   110 × 60 pixels fills the space.
+3. Run `make mascots`. It updates the Touch Bar without a rebuild, and refreshes a page that
+   shows every mascot: `~/.claudetouchbar/mascots.html`.
+
+## Tips
+
+| To do this | Do this |
+|---|---|
+| Finish or fix the word you're typing | Tap a suggestion. It adds the space and offers the next word |
+| Speak, then send | Tap the mic, talk, press Return |
+| Send the suggested reply | Tap it |
+| See your exact limits | Tap the ring. Tap again to close |
+| Get a recap right now | Type `/recap` in Claude |
+| Turn recaps off | `/config` in Claude |
+| Close the bar for now | Swipe left to right on the mascot or the text, then tap the cross |
+| Turn word suggestions off | `defaults write dev.local.ClaudeTouchBar suggestions -bool NO`, then restart the app |
+| Start or quit the app | `make start` or `make stop` |
+
+## Good to know
+
+- **The buttons press keys in the window in front.** With several Claude sessions open, click in
+  the one that's asking before you tap. For the mic, click in the Claude terminal first.
+- **Always presses `2`.** On a prompt with only Yes and No, that can mean No.
+- **It relies on a private Apple API** to show the bar over VS Code. If a macOS update removes
+  it, the app quits and you keep your normal Touch Bar.
+
+## Privacy
+
+- **No network code.** The app never goes online.
+- **Only names are shown:** the tool, the file name or the program. For commands that start with
+  settings such as `API_KEY=…`, those settings are never shown.
+- **Local events.** Claude Code's hooks pass each event, including your prompts, to a socket that
+  only your macOS user can open. The app uses what it shows and keeps none of it.
+- **Your typing.** To suggest words, the app sees key presses while VS Code is in front and Claude
+  is running. It keeps one only if Claude's own terminal received it at that moment, so your code
+  and other terminals are ignored. It remembers the current line, in memory only, and forgets it
+  when you press Return, click or switch apps. The suggestions come from macOS, on your Mac.
+- **The recap** comes from the end of the session log that Claude Code keeps in `~/.claude`. The
+  app takes only the recap line.
+- **Plan limits** are saved as percentages and reset times, and nothing else.
+- **Your voice** goes through Claude Code's own `/voice`. The app never uses the microphone.
+
+## Uninstall
+
+```sh
+python3 scripts/hooks.py uninstall    # do this first
+claude plugin uninstall touchbar-reply && claude plugin marketplace remove claudetouchbar
+make stop
+rm -r ~/Applications/ClaudeTouchBar.app ~/.claudetouchbar
+tccutil reset Accessibility dev.local.ClaudeTouchBar
+```
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). **The mascots and the pictures of them are not**: the orange
+Claude mascot and the Claude FM artwork belong to Anthropic. [What the licence covers](NOTICE.md).

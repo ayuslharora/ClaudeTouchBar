@@ -1,0 +1,38 @@
+.PHONY: all install mascots start stop clean
+
+APP := build/ClaudeTouchBar.app
+BIN := $(APP)/Contents/MacOS/ClaudeTouchBar
+# Signing with a fixed certificate lets macOS keep the Accessibility permission across
+# builds. Without it, "-" signs each build as if it were a new app.
+CERT := ClaudeTouchBar Local Signing
+SIGN := $(shell security find-identity -p codesigning | grep -q "$(CERT)" && echo "$(CERT)" || echo -)
+SRC := $(wildcard Sources/*.swift)
+
+all: $(BIN)
+
+$(BIN): $(SRC) Resources/Info.plist
+	@mkdir -p $(APP)/Contents/MacOS
+	swiftc -O -o $(BIN) $(SRC)
+	cp Resources/Info.plist $(APP)/Contents/Info.plist
+	codesign --force --sign "$(SIGN)" $(APP)
+
+install: all mascots
+	@mkdir -p ~/Applications
+	rm -rf ~/Applications/ClaudeTouchBar.app
+	cp -R $(APP) ~/Applications/
+	@echo "Installed. Open it, then allow it in System Settings > Privacy & Security > Accessibility."
+
+# Send the mascots in this project to the Touch Bar (no rebuild) and refresh the page.
+mascots:
+	@mkdir -p ~/.claudetouchbar/mascot
+	rsync -a --delete --exclude .DS_Store mascot/ ~/.claudetouchbar/mascot/
+	python3 scripts/gallery.py
+
+clean:
+	rm -rf build
+
+start:
+	open ~/Applications/ClaudeTouchBar.app
+
+stop:
+	osascript -e 'tell application id "dev.local.ClaudeTouchBar" to quit'

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touch Bar mascots</title>
+<style>
+:root { --bg:#141413; --dot:#2b2a27; --ink:#faf9f5; --soft:#b0aea5; --coral:#d97757; --line:#34332f; --key:#3d3d3a; color-scheme:dark; }
+* { box-sizing:border-box; margin:0; }
+body { background:var(--bg) radial-gradient(circle,var(--dot) 1px,transparent 1.4px) 0 0/9px 9px; color:var(--ink);
+  font:15px/1.5 ui-monospace,"SF Mono",Menlo,monospace; }
+main { max-width:1120px; margin:0 auto; padding:56px 24px 96px; }
+h1 { font-size:clamp(28px,5vw,46px); line-height:1.1; letter-spacing:-.03em; font-weight:600; text-wrap:balance; }
+header p { color:var(--soft); margin-top:12px; max-width:60ch; }
+.dock { position:sticky; top:0; z-index:2; margin:32px -24px 0; padding:14px 24px; background:var(--bg); border-bottom:1px solid var(--line); }
+.bar { display:flex; align-items:center; gap:10px; height:72px; padding:6px 12px; background:#000; border-radius:12px; overflow:hidden;
+  font:400 19px Menlo,ui-monospace,monospace; }
+.bar canvas { width:110px; height:60px; flex:none; }
+.mic { flex:none; display:grid; place-items:center; width:84px; height:56px; background:var(--key); border-radius:11px; }
+.mic svg { width:24px; height:32px; fill:none; stroke:var(--coral); stroke-width:2; stroke-linecap:round; }
+.bar span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bar .keys { display:none; gap:8px; flex:none; }
+.bar.ask .keys { display:flex; } .bar.ask .mic { display:none; }
+.keys b { font:400 18px Menlo,ui-monospace,monospace; line-height:56px; padding:0 20px; border-radius:11px; background:var(--key); }
+.keys b:first-child { background:#c6613f; }
+section { margin-top:56px; }
+h2 { font-size:21px; font-weight:600; letter-spacing:-.01em; }
+section > p { color:var(--soft); margin-top:2px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; margin-top:18px; }
+.card { display:flex; flex-direction:column; width:100%; padding:0; text-align:left; font:inherit; color:inherit; background:#000; border:1px solid var(--line); border-radius:12px; overflow:hidden; cursor:pointer; }
+.card:hover { border-color:#5a5a5a; }
+.card:focus-visible { outline:2px solid var(--coral); outline-offset:3px; }
+.card[aria-pressed=true] { border-color:var(--coral); }
+.card canvas { display:block; width:220px; max-width:90%; height:auto; margin:22px auto 18px; flex:none; }
+.card div { flex:1; padding:10px 14px 12px; border-top:1px solid var(--line); background:#1f1e1d; }
+canvas { image-rendering:pixelated; }
+footer { margin-top:64px; color:var(--soft); max-width:68ch; font-size:13px; }
+@media (max-width:600px) { .keys b { padding:0 11px; font-size:15px; } .bar.ask span { display:none; } .mic { width:60px; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Everyone who lives on the Touch Bar</h1><p id="count"></p></header>
+  <div class="dock"><div class="bar" id="bar">
+    <canvas width="110" height="60" id="live" aria-hidden="true"></canvas>
+    <div class="mic" aria-hidden="true"><svg viewBox="0 0 24 32"><rect x="7.5" y="2" width="9" height="17" rx="4.5" fill="#d97757"/><path d="M3 14v2a9 9 0 0 0 18 0v-2M12 25v5M7.500 30h9"/></svg></div>
+    <span id="text" aria-live="polite"></span>
+    <div class="keys" aria-hidden="true"><b>Allow</b><b>Always</b><b>Reject</b></div>
+  </div></div>
+  <div id="list"></div>
+  <footer>The orange Claude mascot and the Claude FM artwork belong to Anthropic.</footer>
+</main>
+<script>
+const D = /*DATA*/null, $ = id => document.getElementById(id);
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const views = [], live = { ctx: $("live").getContext("2d"), item: null };
+D.items.forEach(i => { i.img = new Image(); i.img.onload = draw; i.img.src = i.src; });
+const turns = D.items.length;
+$("count").textContent = `${turns} animations take turns, switching every 15 seconds when a moment has more than one. Click any of them to see it on the bar.`;
+function pick(item, card) {
+  const s = D.states.find(s => s.id === item.mood);
+  live.item = item; $("text").textContent = s.text; $("bar").classList.toggle("ask", item.mood === "alert");
+  document.querySelectorAll(".card").forEach(c => c.setAttribute("aria-pressed", c === card)); draw();
+}
+for (const s of D.states) {
+  const sec = document.createElement("section"), grid = document.createElement("div"); grid.className = "grid";
+  const h = document.createElement("h2"), p = document.createElement("p"); h.textContent = s.title; p.textContent = s.when;
+  for (const item of D.items.filter(i => i.mood === s.id)) {
+    const b = document.createElement("button"), c = document.createElement("canvas"), d = document.createElement("div");
+    b.className = "card"; b.type = "button"; c.width = 110; c.height = 60; d.textContent = item.name;
+    b.append(c, d); b.onclick = () => pick(item, b);
+    views.push({ ctx: c.getContext("2d"), item }); grid.append(b);
+  }
+  sec.append(h, p, grid); $("list").append(sec);
+}
+let t = 0;
+function draw() {
+  for (const v of [...views, live]) if (v.item && v.item.img.complete) {
+    v.ctx.clearRect(0, 0, 110, 60); v.ctx.drawImage(v.item.img, (t % v.item.n) * 110, 0, 110, 60, 0, 0, 110, 60);
+  }
+}
+pick(D.items.find(i => i.mood === "working"), document.querySelectorAll(".card")[D.items.findIndex(i => i.mood === "working")]);
+if (!still) setInterval(() => { t++; draw(); }, 125);
+</script>
+</body>
+</html>

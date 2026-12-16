@@ -1,0 +1,7 @@
+{
+  "name": "claudetouchbar",
+  "owner": { "name": "ClaudeTouchBar" },
+  "plugins": [
+    { "name": "touchbar-reply", "source": "./", "description": "Shows Claude Code's suggested reply on the Touch Bar" }
+  ]
+}

@@ -1,0 +1,94 @@
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let model = Model()
+    private lazy var bar = Bar(model: model)
+    private let hooks = HookServer()
+    private var tick = 0
+    private var shown = false
+    private let queue = DispatchQueue(label: "detector")
+    private var checking = false
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        guard Presenter.isAvailable else {
+            NSLog("ClaudeTouchBar: system-modal Touch Bar API unavailable on this macOS")
+            NSApp.terminate(nil); return
+        }
+        Keys.requestAccess()
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(frontChanged), name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        hooks.onEvent = { [weak self] e in
+            if (e["hook_event_name"] as? String) == "CTBRevealClose" { self?.revealClose(); return }
+            if (e["hook_event_name"] as? String) == "CTBShowLimits" { self?.bar.showLimitDetails(); return }
+            if (e["hook_event_name"] as? String) == "CTBSuggest", let t = e["text"] as? String { self?.bar.suggest.preview(t); return }
+            self?.model.handle(e)
+        }
+        try? "accessibility=\(Keys.hasAccess)\n".write(toFile: HookServer.dir + "/status.txt", atomically: true, encoding: .utf8)
+        bar.onSwipeRight = { [weak self] in self?.revealClose() }
+        if !hooks.start() { NSLog("ClaudeTouchBar: could not open hook socket") }
+        Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.evaluate() }
+        Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            guard let self, self.shown else { return }
+            self.model.lookForRecap()
+        }
+        Timer.scheduledTimer(withTimeInterval: 0.125, repeats: true) { [weak self] _ in
+            guard let self, self.shown else { return }
+            self.tick += 1
+            self.bar.refresh(tick: self.tick)
+        }
+        evaluate()
+    }
+
+    @objc private func frontChanged() { evaluate() }
+
+    /// Show the bar only while VS Code is in front and Claude runs in its terminal.
+    private func evaluate() {
+        guard let vscode = Detector.frontVSCode() else { setShown(false); return }
+        guard !checking else { return }
+        checking = true
+        let pid = vscode.processIdentifier
+        queue.async { [weak self] in
+            let terminals = Detector.claudeTerminals(under: pid)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.checking = false
+                // Re-check that VS Code is still in front after the async work.
+                let stillFront = Detector.frontVSCode()?.processIdentifier == pid
+                self.bar.suggest.terminals = terminals
+                self.bar.voice.terminals = terminals
+                self.setShown(!terminals.isEmpty && stillFront)
+                if self.shown { self.bar.suggest.start() }       // also picks up a permission given later
+            }
+        }
+    }
+
+    /// Swipe left-to-right: show the close "X" for a few seconds, then hide it again.
+    private var hideWork: DispatchWorkItem?
+    private func revealClose() {
+        guard shown else { return }
+        bar.closeVisible = true
+        hideWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in self?.bar.closeVisible = false }
+        hideWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5, execute: w)
+    }
+
+    private func setShown(_ on: Bool) {
+        guard on != shown else { return }
+        shown = on
+        if !on { bar.suggest.stop(); bar.voice.stop() }      // never leave Space held down
+        if on { Presenter.present(bar.touchBar) } else { Presenter.dismiss(bar.touchBar) }
+    }
+
+    func applicationWillTerminate(_ note: Notification) {
+        bar.voice.stop()
+        if shown { Presenter.dismiss(bar.touchBar) }
+        hooks.stop()
+    }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()
