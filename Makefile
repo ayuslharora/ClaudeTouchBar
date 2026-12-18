@@ -40,5 +40,5 @@ stop:
 test:
 	sh tests/relay_test.sh
 	@mkdir -p build
-	swiftc -o build/tests Sources/Model.swift Sources/Recap.swift Sources/Theme.swift tests/main.swift
+	swiftc -o build/tests Sources/Model.swift Sources/Recap.swift Sources/Theme.swift Sources/Detector.swift tests/main.swift
 	build/tests

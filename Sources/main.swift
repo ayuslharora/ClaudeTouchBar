@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !checking else { return }
         checking = true
         queue.async { [weak self] in
-            let terminals = Detector.claudeTerminals(in: host)
+            let terminals = Detector.scan(host: host, focusedShell: nil).ready
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.checking = false

@@ -61,4 +61,31 @@ do {
     check(m.sessions["s4"]?.tty == "/dev/ttys004", "sessionStartKeepsTTY")
 }
 
+// MARK: Detector
+
+do {
+    let ps = """
+      100     1 ??       /Applications/Visual Studio Code.app/Contents/MacOS/Electron
+      200   100 ??       /Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper
+      300   200 ttys001  -zsh
+      301   300 ttys001  claude
+      400   200 ttys002  /bin/zsh
+      401   400 ttys002  claude
+      500   200 ttys005  -zsh
+      600     1 ??       /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+      601   600 ttys003  login
+      602   601 ttys003  -zsh
+      603   602 ttys003  claude
+    """
+    let p = Detector.Processes(ps: ps)
+    let both = ["/dev/ttys001", "/dev/ttys002"]
+    check(Detector.claudeTerminals(under: 100, in: p).sorted() == both, "claudeTerminalsUnderHost")
+    check(Detector.claudeTerminals(under: 600, in: p) == ["/dev/ttys003"], "claudeTerminalsUnderTerminal")
+    check(Detector.claudeTerminal(inShell: 400, in: p) == "/dev/ttys002", "claudeTerminalInShell")
+    check(Detector.claudeTerminal(inShell: 500, in: p) == nil && Detector.place(ready: both, focused: nil) == both,
+          "fallsBackWhenFocusedHasNoClaude")
+    check(Detector.place(ready: both, focused: "/dev/ttys002") == ["/dev/ttys002"], "placeIsFocusedTerminal")
+    check(Detector.place(ready: both, focused: "/dev/ttys003") == both, "placeIgnoresTerminalElsewhere")
+}
+
 exit(failures == 0 ? 0 : 1)
