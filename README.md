@@ -218,6 +218,7 @@ tccutil reset Accessibility dev.local.ClaudeTouchBar
 ```
 
 If you installed the VS Code extension, uninstall **ClaudeTouchBar** in VS Code's Extensions view.
+To drop only the extension and keep the app, restart the app afterwards with `make stop` and `make start`.
 
 ## Licence
 
