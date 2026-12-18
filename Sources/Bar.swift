@@ -61,6 +61,7 @@ final class TextLine: NSView {
 /// When Claude suggests a reply: mascot · mic · the reply, tap to send · limits.
 /// While you type to Claude: mascot · mic · three words · limits.
 /// When Claude needs permission: mascot · what it wants · Allow / Always / Reject.
+/// The same without the buttons, while it isn't certain that they would reach that session.
 final class Bar: NSObject, NSTouchBarDelegate {
     /// Fired when the user swipes left-to-right on the bar.
     var onSwipeRight: (() -> Void)?
@@ -94,6 +95,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private static let typing = ["mascot", "mic", "words", "flex", "limits"]
     private static let replying = ["mascot", "mic", "reply", "flex", "limits"]
     private static let permission = ["mascot", "ask", "allow", "always", "reject"]
+    private static let asking = ["mascot", "ask", "flex", "limits"]
 
     init(model: Model) {
         self.model = model
@@ -145,9 +147,14 @@ final class Bar: NSObject, NSTouchBarDelegate {
         ring.imagePosition = .imageOnly
         ring.setAccessibilityLabel("Plan limits")
         views["limits"] = ring
-        views["allow"] = Pill("Allow", tint: Theme.clayDeep, width: 78) { if Detector.mayPress() { Keys.tap(Keys.returnKey) } }
-        views["always"] = Pill("Always", width: 78) { if Detector.mayPress() { Keys.tap(Keys.digit["2"]!) } }
-        views["reject"] = Pill("Reject", width: 78) { if Detector.mayPress() { Keys.tap(Keys.escape) } }
+        views["allow"] = Pill("Allow", tint: Theme.clayDeep, width: 78) { [unowned self] in answer(Keys.returnKey) }
+        views["always"] = Pill("Always", width: 78) { [unowned self] in answer(Keys.digit["2"]!) }
+        views["reject"] = Pill("Reject", width: 78) { [unowned self] in answer(Keys.escape) }
+    }
+
+    /// Only ever for the session in front of you. Checked again now, as you may have just switched.
+    private func answer(_ key: CGKeyCode) {
+        if model.canAnswer, Detector.mayPress() { Keys.tap(key) }
     }
 
     private static func identifiers(_ names: [String]) -> [NSTouchBarItem.Identifier] {
@@ -198,7 +205,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
 
     private func replyTaken(in session: String) {
         guard let s = sendingTo, s.session == session, Date().timeIntervalSince(s.since) < 2,
-              model.current?.state != .permission, Detector.mayPress() else { return }
+              model.current?.state != .permission, !model.isElsewhere(session), Detector.mayPress() else { return }
         sendingTo = nil
         Keys.tap(Keys.returnKey)
     }
@@ -228,7 +235,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         if let s {
             let quiet = Date().timeIntervalSince(s.lastEvent)
             switch s.state {
-            case .permission: mood = .alert; text = s.detail.isEmpty ? "Claude needs you" : s.detail
+            case .permission: mood = .alert; text = s.detail.isEmpty ? "Claude needs you" : model.canAnswer ? s.detail : "Needs you: \(s.detail)"
             case .thinking where !s.reading && Date().timeIntervalSince(s.lastTool) < 4:
                 mood = .working; text = s.label; dim = false      // let the last step linger
             case .thinking:
@@ -284,7 +291,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         // Claude Code's suggested reply, until the recap takes over.
         let offer = recap == nil && voice.message == nil && Date() >= detailsUntil && !noticing ? model.offer?.text : nil
         if let offer, reply.label != offer + "  ⏎" { reply.label = offer + "  ⏎" }
-        let wanted = s?.state == .permission ? Bar.permission
+        let wanted = s?.state == .permission ? (model.canAnswer ? Bar.permission : Bar.asking)
             : !words.isEmpty && Date() >= detailsUntil ? Bar.typing
             : offer != nil ? Bar.replying : Bar.normal
         if wanted != layout {

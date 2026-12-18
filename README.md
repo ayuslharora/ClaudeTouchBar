@@ -76,7 +76,7 @@ Then:
 From then on, starting a Claude session opens the app by itself.
 
 **Updating?** Run `make install` and `python3 scripts/hooks.py install` again, so Claude Code
-gets the new hook script too.
+gets the new hook script too. Without it, Allow, Always and Reject stay hidden.
 
 <details>
 <summary>Keeping the permission across rebuilds</summary>
@@ -107,7 +107,7 @@ suggestion, and presses Return only once the mod confirms that it is in the box.
 It backs up `~/.claude/settings.json`, then adds a small hook script to seven events (session
 start and end, your prompts, tool use, notifications and finishing). If your status line command
 starts with `input=$(cat);`, it also adds one step there to save your plan limits. Your status
-line text stays the same. Each hook takes about 10 ms, sends nothing back to Claude and uses no
+line text stays the same. Each hook takes about 30 ms, sends nothing back to Claude and uses no
 tokens.
 </details>
 
@@ -119,8 +119,10 @@ in by itself, so it shows the Claude session that was active most recently.
 
 If you run more than one Claude in VS Code and want the bar to switch **the moment you change
 terminal tab**, install the small extension in `vscode/`. It tells the app which terminal is
-active, and the bar shows that session's status, recap and suggested reply. If you don't need
-that, you don't need the extension: everything else works without it.
+active, and the bar shows that session's status, recap and suggested reply. With several Claudes in
+VS Code, it's also what lets **Allow · Always · Reject** appear, as the app then knows which one
+they would answer. If you don't need that, you don't need the extension: everything else works
+without it.
 
 ```sh
 make vscode    # makes build/claude-touchbar.vsix
@@ -177,8 +179,12 @@ chef gets three turns out of five.
 
 - **The bar shows the session in the terminal you're using:** Terminal's selected tab, or in VS Code
   the most recent Claude session ([or the tab you're in, with the extension](#optional-vs-code-extension)).
-  Allow, Always and Reject appear only for that session.
-- **The buttons press keys in the window in front.** For the mic, click in the Claude terminal first.
+- **Allow, Always and Reject appear only when the app is sure which terminal is in front.** With
+  several Claudes in VS Code and no extension it can't be, so the bar says what Claude needs and you
+  answer in the terminal.
+- **The buttons press keys in the window in front.** Without the extension, the app can't tell when
+  you're in a plain VS Code terminal beside your only Claude, so click in the Claude terminal before
+  you tap. Do the same for the mic.
 - **Always presses `2`.** On a prompt with only Yes and No, that can mean No.
 - **It relies on a private Apple API** to show the bar over other apps. If a macOS update removes
   it, the app quits and you keep your normal Touch Bar.

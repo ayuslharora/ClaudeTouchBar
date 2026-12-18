@@ -8,18 +8,20 @@ const path = require('path');
 const SOCK = path.join(os.homedir(), '.claudetouchbar', 'sock');
 
 function send(pid) {
-  if (!pid) return;
   const c = net.createConnection(SOCK);
   c.on('error', () => {});          // the app isn't running: nothing to tell
   c.end(JSON.stringify({ hook_event_name: 'CTBFocus', pid }));
 }
 
-/** Reports the active terminal of this window, if this window is the one you are using. */
+/** Reports the active terminal of this window (0 for none), if this window is the one you are using. */
 async function report() {
   if (!vscode.window.state.focused) return;
   const terminal = vscode.window.activeTerminal;
-  if (!terminal) return;
-  try { send(await terminal.processId); } catch {}
+  let pid;
+  try { pid = await terminal?.processId; } catch {}
+  // A new terminal can take a moment to answer. By then you may be somewhere else.
+  if (!vscode.window.state.focused || vscode.window.activeTerminal !== terminal) return;
+  send(pid || 0);
 }
 
 function activate(context) {

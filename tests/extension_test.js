@@ -53,6 +53,29 @@ const check = (ok, name, detail) => { console.log(ok ? `ok   ${name}` : `FAIL ${
   check(received.length === 0, 'unfocusedWindowSendsNothing', JSON.stringify(received));
 
   window.state.focused = true;
+  received = [];
+  window.activeTerminal = undefined;
+  window.onDidChangeActiveTerminal.fire(undefined);
+  await sleep(200);
+  check(received.length === 1 && JSON.parse(received[0]).pid === 0, 'saysWhenNoTerminal', JSON.stringify(received));
+
+  received = [];
+  const slow = { processId: sleep(150).then(() => 5001) };
+  window.activeTerminal = slow;
+  window.onDidChangeActiveTerminal.fire(slow);
+  window.activeTerminal = terminal(5002);
+  window.onDidChangeActiveTerminal.fire(window.activeTerminal);
+  await sleep(350);
+  check(received.length === 1 && JSON.parse(received[0]).pid === 5002, 'ignoresLateAnswerFromLeftTerminal', JSON.stringify(received));
+
+  received = [];
+  window.activeTerminal = { processId: sleep(150).then(() => 5003) };
+  window.onDidChangeActiveTerminal.fire(window.activeTerminal);
+  window.state.focused = false;
+  await sleep(350);
+  check(received.length === 0, 'ignoresLateAnswerAfterLosingFocus', JSON.stringify(received));
+  window.state.focused = true;
+
   await new Promise((r) => server.close(r));
   try { fs.unlinkSync(sock); } catch {}
   let threw = false;

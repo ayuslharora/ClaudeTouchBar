@@ -61,6 +61,9 @@ API gives that terminal's shell process directly.
      message wins.
    - VS Code without the extension, or when the active terminal has no Claude in it: every Claude
      terminal under VS Code, so the most recent one is shown.
+   Allow / Always / Reject appear only when it is certain which one terminal is in front, and it is
+   the one asking. Otherwise the bar shows what Claude needs, without buttons. A session with no
+   terminal (tag `""`) is never shown, and a terminal shows only its newest session.
 4. **Switching updates the bar straight away:** a focus change redraws at once and looks for that
    session's recap without waiting for the 5-second timer.
 5. **Extension:** a plain JavaScript VS Code extension (`vscode/`: `package.json`, `extension.js`).

@@ -81,11 +81,52 @@ do {
     let both = ["/dev/ttys001", "/dev/ttys002"]
     check(Detector.claudeTerminals(under: 100, in: p).sorted() == both, "claudeTerminalsUnderHost")
     check(Detector.claudeTerminals(under: 600, in: p) == ["/dev/ttys003"], "claudeTerminalsUnderTerminal")
-    check(Detector.claudeTerminal(inShell: 400, in: p) == "/dev/ttys002", "claudeTerminalInShell")
-    check(Detector.claudeTerminal(inShell: 500, in: p) == nil && Detector.place(ready: both, focused: nil) == both,
-          "fallsBackWhenFocusedHasNoClaude")
-    check(Detector.place(ready: both, focused: "/dev/ttys002") == ["/dev/ttys002"], "placeIsFocusedTerminal")
-    check(Detector.place(ready: both, focused: "/dev/ttys003") == both, "placeIgnoresTerminalElsewhere")
+    check(Detector.front(ready: both, shell: 400, in: p) == "/dev/ttys002", "frontIsReportedTerminal")
+    check(Detector.front(ready: both, shell: 500, in: p) == nil, "noFrontWhenReportedTerminalHasNoClaude")
+    check(Detector.front(ready: both, shell: 0, in: p) == nil, "noFrontWhenWindowHasNoTerminal")
+    check(Detector.front(ready: both, shell: 602, in: p) == nil, "noFrontForTerminalElsewhere")
+    check(Detector.front(ready: both, shell: nil, in: p) == nil, "noFrontWhenTwoAndNoExtension")
+    check(Detector.front(ready: ["/dev/ttys001"], shell: nil, in: p) == "/dev/ttys001", "frontIsTheOnlyTerminal")
+    check(Detector.front(ready: ["/dev/ttys001"], shell: 500, in: p) == nil, "noFrontInPlainShellBesideOneClaude")
+    let nested = Detector.Processes(ps: ps + "\n  700 200 ttys006 -zsh\n  701 700 ttys006 bash\n  702 701 ttys006 claude")
+    check(Detector.front(ready: both + ["/dev/ttys006"], shell: 700, in: nested) == "/dev/ttys006", "followsClaudeInNestedShell")
+}
+
+// MARK: Who the Allow / Reject buttons answer
+
+let asks: [String: Any] = ["notification_type": "permission_prompt"]
+do {
+    let m = Model()
+    m.handle(ev("Notification", "s2", tty: "/dev/ttys002", asks))
+    m.place = ["/dev/ttys001", "/dev/ttys002"]
+    check(m.current?.state == .permission && !m.canAnswer, "noButtonsWhenUnsureWhichTerminal")
+    m.front = "/dev/ttys002"
+    check(m.canAnswer, "buttonsForTheTerminalInFront")
+    check(!m.isElsewhere("s2"), "sessionInFrontIsNotElsewhere")
+    m.front = "/dev/ttys001"
+    check(!m.canAnswer, "noButtonsForAnotherTerminal")
+    check(m.isElsewhere("s2"), "sessionInAnotherTerminalIsElsewhere")
+}
+do {
+    let m = Model()
+    m.handle(ev("Notification", "old", tty: nil, asks))
+    m.place = ["/dev/ttys001"]; m.front = "/dev/ttys001"
+    check(m.current?.state == .permission && !m.canAnswer, "noButtonsForUntaggedSession")
+}
+do {
+    let m = Model()
+    m.handle(ev("Notification", "panel", tty: "", asks))
+    m.place = ["/dev/ttys001"]
+    check(m.current == nil, "sessionWithoutTerminalIsHidden")
+}
+do {
+    let m = Model()
+    m.handle(ev("Notification", "dead", tty: "/dev/ttys001", asks))
+    Thread.sleep(forTimeInterval: 0.01)
+    m.handle(ev("SessionStart", "new", tty: "/dev/ttys001"))
+    m.handle(ev("UserPromptSubmit", "new", tty: "/dev/ttys001"))
+    m.place = ["/dev/ttys001"]; m.front = "/dev/ttys001"
+    check(m.current?.state == .thinking && !m.canAnswer, "newSessionReplacesDeadOneInSameTerminal")
 }
 
 exit(failures == 0 ? 0 : 1)

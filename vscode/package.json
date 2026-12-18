@@ -2,7 +2,7 @@
   "name": "claude-touchbar",
   "displayName": "ClaudeTouchBar",
   "description": "Tells ClaudeTouchBar which terminal you are using, so the Touch Bar follows it.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "claudetouchbar",
   "license": "MIT",
   "engines": {

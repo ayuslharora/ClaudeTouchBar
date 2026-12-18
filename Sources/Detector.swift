@@ -97,28 +97,21 @@ enum Detector {
         return found
     }
 
-    /// The terminal of the `claude` running in this shell (VS Code reports the shell), if any.
-    static func claudeTerminal(inShell shell: pid_t, in p: Processes) -> String? {
-        if p.name[shell] == "claude" { return p.terminal[shell] }
-        return p.name.first { $0.value == "claude" && p.parent[$0.key] == shell }.flatMap { p.terminal[$0.key] }
+    /// The one terminal your keys go to, or nil when that isn't certain. `shell` is the active VS Code
+    /// terminal as the extension reported it: 0 when there is none, nil without the extension.
+    static func front(ready: [String], shell: pid_t?, in p: Processes) -> String? {
+        guard let shell else { return Set(ready).count == 1 ? ready[0] : nil }
+        return p.terminal[shell].flatMap { ready.contains($0) ? $0 : nil }
     }
 
-    /// Where you are: the focused terminal if Claude runs there, otherwise every Claude terminal.
-    static func place(ready: [String], focused: String?) -> [String] {
-        guard let focused, ready.contains(focused) else { return ready }
-        return [focused]
-    }
-
-    /// One look at the front app: where Claude can be typed to, and the terminals to show.
-    /// `focusedShell` is the active VS Code terminal's shell, as the VS Code extension reported it.
-    static func scan(host: NSRunningApplication, focusedShell: pid_t?) -> (ready: [String], place: [String]) {
+    /// One look at the front app: where Claude can be typed to, and the one terminal in front, if certain.
+    static func scan(host: NSRunningApplication, focusedShell: pid_t?) -> (ready: [String], front: String?) {
         let p = Processes.now()
         let found = claudeTerminals(under: host.processIdentifier, in: p)
         if host.bundleIdentifier == terminalID {
-            guard !found.isEmpty, let tab = selectedTab(of: host.processIdentifier, timeout: 2) else { return ([], []) }
-            let ready = found.filter { $0 == tab }
-            return (ready, ready)
+            guard !found.isEmpty, let tab = selectedTab(of: host.processIdentifier, timeout: 2), found.contains(tab) else { return ([], nil) }
+            return ([tab], tab)
         }
-        return (found, place(ready: found, focused: focusedShell.flatMap { claudeTerminal(inShell: $0, in: p) }))
+        return (found, front(ready: found, shell: focusedShell, in: p))
     }
 }

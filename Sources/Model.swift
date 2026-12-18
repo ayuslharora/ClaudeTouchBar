@@ -16,17 +16,35 @@ final class Model {
         var since = Date()         // recaps older than this are out of date
         var recap: String?
         var reply: String?         // what Claude Code suggests you say next
-        var tty: String?           // the terminal it runs in, e.g. /dev/ttys003; nil from an old relay
+        var tty: String?           // the terminal it runs in, e.g. /dev/ttys003; "" for none, nil from an old relay
     }
 
     private(set) var sessions: [String: Session] = [:]
     /// The terminals you are using. Only their sessions (and untagged ones) are shown; empty means all.
     var place: Set<String> = []
+    /// The one terminal your keys go to, or nil while that isn't certain.
+    var front: String?
 
-    /// The sessions that may be shown where you are.
+    /// The sessions that may be shown where you are. A terminal shows only its newest session: one
+    /// that crashed never says goodbye, and macOS gives its terminal's name to the next.
     private var visible: [String: Session] {
         guard !place.isEmpty else { return sessions }
-        return sessions.filter { $0.value.tty.map(place.contains) ?? true }
+        return sessions.filter { _, s in
+            guard let tty = s.tty else { return true }
+            return place.contains(tty) && !sessions.values.contains { $0.tty == tty && $0.lastEvent > s.lastEvent }
+        }
+    }
+
+    /// Whether Allow, Always and Reject would reach the session that is asking.
+    var canAnswer: Bool {
+        guard let front, let s = current else { return false }
+        return s.state == .permission && s.tty == front
+    }
+
+    /// Whether this session is certainly not the one in front of you.
+    func isElsewhere(_ id: String) -> Bool {
+        guard let front, let tty = sessions[id]?.tty else { return false }
+        return tty != front
     }
     /// The suggested reply is now in that session's prompt box.
     var onReplyTaken: ((String) -> Void)?
