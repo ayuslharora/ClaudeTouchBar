@@ -1,4 +1,4 @@
-.PHONY: all install mascots start stop clean
+.PHONY: all install mascots start stop clean test
 
 APP := build/ClaudeTouchBar.app
 BIN := $(APP)/Contents/MacOS/ClaudeTouchBar
@@ -36,3 +36,6 @@ start:
 
 stop:
 	osascript -e 'tell application id "dev.local.ClaudeTouchBar" to quit'
+
+test:
+	sh tests/relay_test.sh
