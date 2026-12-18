@@ -1,0 +1,21 @@
+{
+  "name": "claude-touchbar",
+  "displayName": "ClaudeTouchBar",
+  "description": "Tells ClaudeTouchBar which terminal you are using, so the Touch Bar follows it.",
+  "version": "0.1.0",
+  "publisher": "claudetouchbar",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./extension.js"
+}

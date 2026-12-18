@@ -1,4 +1,4 @@
-.PHONY: all install mascots start stop clean test
+.PHONY: all install mascots start stop clean test vscode
 
 APP := build/ClaudeTouchBar.app
 BIN := $(APP)/Contents/MacOS/ClaudeTouchBar
@@ -42,3 +42,15 @@ test:
 	@mkdir -p build
 	swiftc -o build/tests Sources/Model.swift Sources/Recap.swift Sources/Theme.swift Sources/Detector.swift tests/main.swift
 	build/tests
+	node tests/extension_test.js
+
+# The optional VS Code extension, packed for Extensions > ... > Install from VSIX.
+VSIX := build/claude-touchbar.vsix
+vscode: $(VSIX)
+
+$(VSIX): vscode/package.json vscode/extension.js vscode/vsix/extension.vsixmanifest
+	rm -rf build/vsix $(VSIX)
+	mkdir -p build/vsix/extension
+	cp vscode/vsix/extension.vsixmanifest "vscode/vsix/[Content_Types].xml" build/vsix/
+	cp vscode/package.json vscode/extension.js build/vsix/extension/
+	cd build/vsix && zip -qX -r ../claude-touchbar.vsix extension.vsixmanifest "[Content_Types].xml" extension
