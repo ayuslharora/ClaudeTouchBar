@@ -75,6 +75,9 @@ Then:
 
 From then on, starting a Claude session opens the app by itself.
 
+**Updating?** Run `make install` and `python3 scripts/hooks.py install` again, so Claude Code
+gets the new hook script too.
+
 <details>
 <summary>Keeping the permission across rebuilds</summary>
 
@@ -107,6 +110,26 @@ starts with `input=$(cat);`, it also adds one step there to save your plan limit
 line text stays the same. Each hook takes about 10 ms, sends nothing back to Claude and uses no
 tokens.
 </details>
+
+## Optional: VS Code extension
+
+With several Claude sessions open, the bar shows the one in the terminal you're using. In Apple's
+Terminal that's always the selected tab. In VS Code, the app can't see which terminal tab you're
+in by itself, so it shows the Claude session that was active most recently.
+
+If you run more than one Claude in VS Code and want the bar to switch **the moment you change
+terminal tab**, install the small extension in `vscode/`. It tells the app which terminal is
+active, and the bar shows that session's status, recap and suggested reply. If you don't need
+that, you don't need the extension: everything else works without it.
+
+```sh
+make vscode    # makes build/claude-touchbar.vsix
+```
+
+Then in VS Code: **Extensions** → **⋯** → **Install from VSIX…** → pick `build/claude-touchbar.vsix`.
+
+It's a few lines of plain JavaScript with no dependencies. It sends only the terminal's process
+number, and only to the app's own socket on your Mac.
 
 ## The mascots
 
@@ -152,8 +175,10 @@ chef gets three turns out of five.
 
 ## Good to know
 
-- **The buttons press keys in the window in front.** With several Claude sessions open, click in
-  the one that's asking before you tap. For the mic, click in the Claude terminal first.
+- **The bar shows the session in the terminal you're using:** Terminal's selected tab, or in VS Code
+  the most recent Claude session ([or the tab you're in, with the extension](#optional-vs-code-extension)).
+  Allow, Always and Reject appear only for that session.
+- **The buttons press keys in the window in front.** For the mic, click in the Claude terminal first.
 - **Always presses `2`.** On a prompt with only Yes and No, that can mean No.
 - **It relies on a private Apple API** to show the bar over other apps. If a macOS update removes
   it, the app quits and you keep your normal Touch Bar.
@@ -172,6 +197,8 @@ chef gets three turns out of five.
 - **The recap** comes from the end of the session log that Claude Code keeps in `~/.claude`. The
   app takes only the recap line.
 - **Plan limits** are saved as percentages and reset times, and nothing else.
+- **The VS Code extension** (optional) sends the active terminal's process number to the app's
+  socket, and nothing else.
 - **Your voice** goes through Claude Code's own `/voice`. The app never uses the microphone.
 
 ## Uninstall
@@ -183,6 +210,8 @@ make stop
 rm -r ~/Applications/ClaudeTouchBar.app ~/.claudetouchbar
 tccutil reset Accessibility dev.local.ClaudeTouchBar
 ```
+
+If you installed the VS Code extension, uninstall **ClaudeTouchBar** in VS Code's Extensions view.
 
 ## Licence
 
