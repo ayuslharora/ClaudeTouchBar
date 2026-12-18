@@ -16,9 +16,18 @@ final class Model {
         var since = Date()         // recaps older than this are out of date
         var recap: String?
         var reply: String?         // what Claude Code suggests you say next
+        var tty: String?           // the terminal it runs in, e.g. /dev/ttys003; nil from an old relay
     }
 
     private(set) var sessions: [String: Session] = [:]
+    /// The terminals you are using. Only their sessions (and untagged ones) are shown; empty means all.
+    var place: Set<String> = []
+
+    /// The sessions that may be shown where you are.
+    private var visible: [String: Session] {
+        guard !place.isEmpty else { return sessions }
+        return sessions.filter { $0.value.tty.map(place.contains) ?? true }
+    }
     /// The suggested reply is now in that session's prompt box.
     var onReplyTaken: ((String) -> Void)?
 
@@ -28,9 +37,11 @@ final class Model {
         var s = sessions[id] ?? Session()
         s.lastEvent = Date()
         if let path = e["transcript_path"] as? String { s.log = path }
+        let tty = e["ctb_tty"] as? String
+        if let tty { s.tty = tty }
         switch name {
         case "SessionStart":
-            s = Session(); s.log = e["transcript_path"] as? String
+            s = Session(); s.log = e["transcript_path"] as? String; s.tty = tty
         case "UserPromptSubmit":
             s.state = .thinking; s.label = "Thinking…"; s.tools = 0; s.since = Date(); s.recap = nil; s.reply = nil
         case "PreToolUse":
@@ -72,7 +83,7 @@ final class Model {
 
     /// While Claude is waiting, looks for a recap of the session on show.
     func lookForRecap() {
-        guard let (id, s) = sessions.max(by: { $0.value.lastEvent < $1.value.lastEvent }),
+        guard let (id, s) = visible.max(by: { $0.value.lastEvent < $1.value.lastEvent }),
               s.state == .idle || s.state == .done, let log = s.log else { return }
         Recap.find(in: log, after: s.since) { [weak self] text in
             guard let self, let now = self.sessions[id], now.since == s.since else { return }
@@ -82,14 +93,14 @@ final class Model {
 
     /// The reply on offer, once Claude has finished and is waiting for you.
     var offer: (session: String, text: String)? {
-        guard let (id, s) = sessions.max(by: { $0.value.lastEvent < $1.value.lastEvent }),
+        guard let (id, s) = visible.max(by: { $0.value.lastEvent < $1.value.lastEvent }),
               s.state == .idle || s.state == .done, let text = s.reply else { return nil }
         return (id, text)
     }
 
     /// The session the bar should show: one that needs you, else the most recent.
     var current: Session? {
-        let all = sessions.values
+        let all = visible.values
         if let p = all.first(where: { $0.state == .permission }) { return p }
         return all.max(by: { $0.lastEvent < $1.lastEvent })
     }
