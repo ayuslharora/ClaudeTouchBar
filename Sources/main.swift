@@ -8,6 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var shown = false
     private let queue = DispatchQueue(label: "detector")
     private var checking = false
+    private var checkAgain = false          // asked to check while a check was running
+    private var focusedShell: pid_t?        // the active VS Code terminal, from the VS Code extension
 
     func applicationDidFinishLaunching(_ note: Notification) {
         guard Presenter.isAvailable else {
@@ -20,6 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hooks.onEvent = { [weak self] e in
             if (e["hook_event_name"] as? String) == "CTBRevealClose" { self?.revealClose(); return }
             if (e["hook_event_name"] as? String) == "CTBShowLimits" { self?.bar.showLimitDetails(); return }
+            if (e["hook_event_name"] as? String) == "CTBFocus" {
+                if let pid = (e["pid"] as? NSNumber)?.int32Value { self?.focusedShell = pid; self?.evaluate() }
+                return
+            }
             if (e["hook_event_name"] as? String) == "CTBSuggest", let t = e["text"] as? String { self?.bar.suggest.preview(t); return }
             self?.model.handle(e)
         }
@@ -44,19 +50,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Show the bar only while VS Code or Terminal is in front and Claude runs in it.
     private func evaluate() {
         guard let host = Detector.frontHost() else { setShown(false); return }
-        guard !checking else { return }
+        guard !checking else { checkAgain = true; return }
         checking = true
+        let focusedShell = focusedShell
         queue.async { [weak self] in
-            let terminals = Detector.scan(host: host, focusedShell: nil).ready
+            let (terminals, place) = Detector.scan(host: host, focusedShell: focusedShell)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.checking = false
+                defer { if self.checkAgain { self.checkAgain = false; self.evaluate() } }
                 // Re-check that the same app is still in front after the async work.
                 let stillFront = Detector.frontHost()?.processIdentifier == host.processIdentifier
                 Detector.ready = terminals
                 self.bar.suggest.terminals = terminals
                 self.bar.voice.terminals = terminals
                 self.setShown(!terminals.isEmpty && stillFront)
+                if Set(place) != self.model.place {
+                    // You moved to another terminal: show its session now, not at the next tick.
+                    self.model.place = Set(place)
+                    self.model.lookForRecap()
+                    if self.shown { self.bar.refresh(tick: self.tick) }
+                }
                 if self.shown { self.bar.suggest.start() }       // also picks up a permission given later
             }
         }
