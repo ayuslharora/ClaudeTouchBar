@@ -1,4 +1,4 @@
-.PHONY: all install mascots start stop clean test vscode
+.PHONY: all install icon mascots start stop clean test vscode
 
 APP := build/ClaudeTouchBar.app
 BIN := $(APP)/Contents/MacOS/ClaudeTouchBar
@@ -10,10 +10,11 @@ SRC := $(wildcard Sources/*.swift)
 
 all: $(BIN)
 
-$(BIN): $(SRC) Resources/Info.plist
-	@mkdir -p $(APP)/Contents/MacOS
+$(BIN): $(SRC) Resources/Info.plist Resources/AppIcon.icns
+	@mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	swiftc -O -o $(BIN) $(SRC)
 	cp Resources/Info.plist $(APP)/Contents/Info.plist
+	cp Resources/AppIcon.icns $(APP)/Contents/Resources/
 	codesign --force --sign "$(SIGN)" $(APP)
 
 install: all mascots
@@ -21,6 +22,10 @@ install: all mascots
 	rm -rf ~/Applications/ClaudeTouchBar.app
 	cp -R $(APP) ~/Applications/
 	@echo "Installed. Open it, then allow it in System Settings > Privacy & Security > Accessibility."
+
+# Draws the app icon again, after a change to scripts/icon.swift.
+icon:
+	swift scripts/icon.swift Resources/AppIcon.icns
 
 # Send the mascots in this project to the Touch Bar (no rebuild) and refresh the page.
 mascots:
