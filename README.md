@@ -50,33 +50,46 @@ volume and the rest of the Control Strip always stay on the right.
 
 ## Install
 
-You need a **MacBook Pro with a Touch Bar**, **macOS 12 or later**, **VS Code** or Apple's
-**Terminal**, **Claude Code** and Apple's Command Line Tools. The limit ring also needs `jq`, and
-the mascot preview page needs Python with Pillow.
+You need a **MacBook Pro with a Touch Bar** (Apple silicon or Intel), **macOS 12 or later**, **VS Code** or
+Apple's **Terminal**, and **Claude Code**. The limit ring also needs `jq`, which newer versions of macOS include.
+
+**With [Homebrew](https://brew.sh),** one line in Terminal:
 
 ```sh
-git clone https://github.com/ayuslharora/ClaudeTouchBar && cd ClaudeTouchBar
-make install                        # build it and copy it to ~/Applications
-python3 scripts/hooks.py install    # connect it to Claude Code
-claude plugin marketplace add ./mod
-claude plugin install touchbar-reply@claudetouchbar    # suggested replies
-make start
+brew install ayuslharora/tap/claude-touchbar && brew services start claude-touchbar
 ```
+
+**Or download it:** get **ClaudeTouchBar.zip** from the
+[latest release](https://github.com/ayuslharora/ClaudeTouchBar/releases/latest), unzip it, move the app to
+Applications and open it. It isn't notarized by Apple, so macOS stops it the first time: click **Done**, then
+**Open Anyway** in System Settings → Privacy & Security.
 
 Then:
 
-1. **Allow Accessibility:** System Settings → Privacy & Security → Accessibility →
+1. **Click Connect** when the app asks to connect to Claude Code.
+2. **Allow Accessibility:** System Settings → Privacy & Security → Accessibility →
    **ClaudeTouchBar**. The app uses it to press keys when you tap a
    button, and to see what you type to Claude for word suggestions.
-2. **For Terminal,** click **Allow** when macOS asks whether ClaudeTouchBar may control Terminal. The
+3. **For Terminal,** click **Allow** when macOS asks whether ClaudeTouchBar may control Terminal. The
    app only asks it which tab is selected. You can change this later under Privacy & Security →
    Automation.
-3. **For the mic,** turn on voice in Claude Code with `/voice`.
+4. **For the mic,** turn on voice in Claude Code with `/voice`.
 
 From then on, starting a Claude session opens the app by itself.
 
-**Updating?** Run `make install` and `python3 scripts/hooks.py install` again, so Claude Code
-gets the new hook script too. Without it, Allow, Always and Reject stay hidden.
+<details>
+<summary>Building it from source</summary>
+
+You need Apple's Command Line Tools. The mascot preview page also needs Python with Pillow.
+
+```sh
+git clone https://github.com/ayuslharora/ClaudeTouchBar && cd ClaudeTouchBar
+make install    # build it and copy it to ~/Applications
+make start
+```
+
+To update, run `git pull` and `make install`, then `make stop` and `make start`.
+</details>
 
 <details>
 <summary>Keeping the permission across rebuilds</summary>
@@ -102,13 +115,22 @@ suggestion, and presses Return only once the mod confirms that it is in the box.
 </details>
 
 <details>
-<summary>What <code>hooks.py install</code> changes</summary>
+<summary>What connecting changes, and how to undo it</summary>
 
 It backs up `~/.claude/settings.json`, then adds a small hook script to seven events (session
 start and end, your prompts, tool use, notifications and finishing). If your status line command
 starts with `input=$(cat);`, it also adds one step there to save your plan limits. Your status
-line text stays the same. Each hook takes about 30 ms, sends nothing back to Claude and uses no
-tokens.
+line text stays the same. It also installs the `touchbar-reply` mod below. Each hook takes about
+30 ms, sends nothing back to Claude and uses no tokens.
+
+To undo it, run this in Terminal before you delete the app (with Homebrew, the app is in
+`$(brew --prefix claude-touchbar)`):
+
+```sh
+/Applications/ClaudeTouchBar.app/Contents/MacOS/ClaudeTouchBar --disconnect
+```
+
+`--connect` does it again.
 </details>
 
 ## Optional: VS Code extension
@@ -209,12 +231,21 @@ chef gets three turns out of five.
 
 ## Uninstall
 
+Disconnect it from Claude Code first, then remove the app. If you downloaded it:
+
 ```sh
-python3 scripts/hooks.py uninstall    # do this first
-claude plugin uninstall touchbar-reply && claude plugin marketplace remove claudetouchbar
-make stop
-rm -r ~/Applications/ClaudeTouchBar.app ~/.claudetouchbar
+/Applications/ClaudeTouchBar.app/Contents/MacOS/ClaudeTouchBar --disconnect
+osascript -e 'tell application id "dev.local.ClaudeTouchBar" to quit'
+rm -r /Applications/ClaudeTouchBar.app ~/.claudetouchbar
 tccutil reset Accessibility dev.local.ClaudeTouchBar
+```
+
+If you built it from source, use `~/Applications` instead of `/Applications`. With Homebrew:
+
+```sh
+$(brew --prefix claude-touchbar)/ClaudeTouchBar.app/Contents/MacOS/ClaudeTouchBar --disconnect
+brew services stop claude-touchbar && brew uninstall claude-touchbar
+rm -r ~/.claudetouchbar
 ```
 
 If you installed the VS Code extension, uninstall **ClaudeTouchBar** in VS Code's Extensions view.

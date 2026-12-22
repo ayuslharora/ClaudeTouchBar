@@ -5,7 +5,6 @@
 # panel. If the app isn't running, starting (or resuming) a Claude
 # session opens it.
 SOCK="$HOME/.claudetouchbar/sock"
-APP="$HOME/Applications/ClaudeTouchBar.app"
 EVENT=$(cat)
 set -f          # ps shows "no terminal" as ??, which must not match file names
 
@@ -25,7 +24,9 @@ case "$COMPACT" in
   *'"hook_event_name":"SessionStart"'*)
     case "$COMPACT" in
       *'"source":"startup"'*|*'"source":"resume"'*)
-        [ -d "$APP" ] && /usr/bin/open -g "$APP" >/dev/null 2>&1 ;;
+        for APP in "$HOME/Applications" /Applications /opt/homebrew/opt/claude-touchbar /usr/local/opt/claude-touchbar; do
+          [ -d "$APP/ClaudeTouchBar.app" ] && /usr/bin/open -g "$APP/ClaudeTouchBar.app" >/dev/null 2>&1 && break
+        done ;;
     esac ;;
 esac
 exit 0

@@ -1,4 +1,4 @@
-.PHONY: all install icon mascots start stop clean test vscode
+.PHONY: all dist install icon mascots start stop clean test vscode
 
 APP := build/ClaudeTouchBar.app
 BIN := $(APP)/Contents/MacOS/ClaudeTouchBar
@@ -10,12 +10,21 @@ SRC := $(wildcard Sources/*.swift)
 
 all: $(BIN)
 
-$(BIN): $(SRC) Resources/Info.plist Resources/AppIcon.icns
+$(BIN): $(SRC) Resources/Info.plist Resources/AppIcon.icns scripts/relay.sh scripts/limits.sh $(shell find mod mascot -type f | grep -v " ")
 	@mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	swiftc -O -o $(BIN) $(SRC)
 	cp Resources/Info.plist $(APP)/Contents/Info.plist
-	cp Resources/AppIcon.icns $(APP)/Contents/Resources/
+	cp Resources/AppIcon.icns scripts/relay.sh scripts/limits.sh $(APP)/Contents/Resources/
+	rsync -a --delete --exclude .DS_Store mascot mod $(APP)/Contents/Resources/
 	codesign --force --sign "$(SIGN)" $(APP)
+
+# A zip for GitHub releases that runs on Apple silicon and Intel.
+dist: all
+	for a in arm64 x86_64; do swiftc -O -target $$a-apple-macosx12.0 -o build/ClaudeTouchBar-$$a $(SRC) || exit 1; done
+	lipo -create build/ClaudeTouchBar-arm64 build/ClaudeTouchBar-x86_64 -output $(BIN)
+	codesign --force --sign "$(SIGN)" $(APP)
+	rm -f build/ClaudeTouchBar.zip
+	ditto -c -k --keepParent $(APP) build/ClaudeTouchBar.zip
 
 install: all mascots
 	@mkdir -p ~/Applications

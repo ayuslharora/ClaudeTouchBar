@@ -47,6 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.bar.refresh(tick: self.tick)
         }
         evaluate()
+        Connect.refresh()
+        DispatchQueue.main.async { Connect.offer() }
     }
 
     @objc private func frontChanged() { evaluate() }
@@ -108,6 +110,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hooks.stop()
     }
 }
+
+if Connect.fromCommandLine() { exit(0) }
+// A second copy (from Homebrew, say) would take over the first one's socket.
+let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+if others.contains(where: { $0.processIdentifier != getpid() }) { exit(0) }
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
