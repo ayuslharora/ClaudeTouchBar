@@ -22,6 +22,14 @@ volume and the rest of the Control Strip always stay on the right.
   <img src="docs/demo.gif" alt="Recording of the real Touch Bar: ready, word suggestions while typing, thinking, reading, editing, a permission prompt, done, the suggested reply commit and push being sent, then the recap gliding past" width="100%">
 </p>
 
+**Install it** by pasting this line into Terminal (you need [Homebrew](https://brew.sh)):
+
+```sh
+brew install ayuslharora/tap/claude-touchbar && brew services start claude-touchbar
+```
+
+Then follow [the few steps after installing](#install), where you'll also find a direct download.
+
 ## What you get
 
 - **A mascot that acts out the work.** He experiments while Claude thinks, reads or plays
