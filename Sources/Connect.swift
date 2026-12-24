@@ -154,7 +154,7 @@ enum Connect {
     static func offer() {
         let key = "askedToConnect"
         guard !isConnected, !UserDefaults.standard.bool(forKey: key) else { return }
-        let yes = say("Connect ClaudeTouchBar to Claude Code?",
+        let yes = say("Connect Claude Touch Bar to Claude Code?",
                       "It adds a small script to seven of Claude Code's events, a step to your status line if it can, and an add-on for suggested replies. Your current settings are backed up first, next to ~/.claude/settings.json.\n\nEverything stays on this Mac. Without this, the Touch Bar can't show what Claude is doing.",
                       ["Connect", "Not Now"])
         UserDefaults.standard.set(true, forKey: key)
@@ -163,7 +163,7 @@ enum Connect {
             let result: (String, String)
             do {
                 let missing = try connect()
-                result = ("Connected", (missing.map { $0 + "\n\n" } ?? "") + "Start a new Claude session in Terminal or VS Code to see it on the Touch Bar. Allow ClaudeTouchBar in System Settings > Privacy & Security > Accessibility so its buttons work.")
+                result = ("Connected", (missing.map { $0 + "\n\n" } ?? "") + "Start a new Claude session in Terminal or VS Code to see it on the Touch Bar. Allow Claude Touch Bar in System Settings > Privacy & Security > Accessibility so its buttons work.")
             } catch { result = ("Couldn't connect", (error as? Failure)?.text ?? error.localizedDescription) }
             DispatchQueue.main.async { _ = say(result.0, result.1, ["OK"]) }
         }

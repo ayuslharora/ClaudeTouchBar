@@ -24,8 +24,9 @@ case "$COMPACT" in
   *'"hook_event_name":"SessionStart"'*)
     case "$COMPACT" in
       *'"source":"startup"'*|*'"source":"resume"'*)
-        for APP in "$HOME/Applications" /Applications /opt/homebrew/opt/claude-touchbar /usr/local/opt/claude-touchbar; do
-          [ -d "$APP/ClaudeTouchBar.app" ] && /usr/bin/open -g "$APP/ClaudeTouchBar.app" >/dev/null 2>&1 && break
+        for APP in "$HOME/Applications/Claude Touch Bar" "$HOME/Applications/ClaudeTouchBar" "/Applications/Claude Touch Bar" \
+          /Applications/ClaudeTouchBar /opt/homebrew/opt/claude-touchbar/ClaudeTouchBar /usr/local/opt/claude-touchbar/ClaudeTouchBar; do
+          [ -d "$APP.app" ] && /usr/bin/open -g "$APP.app" >/dev/null 2>&1 && break
         done ;;
     esac ;;
 esac

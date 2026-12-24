@@ -1,6 +1,9 @@
 .PHONY: all dist install icon mascots start stop clean test vscode
 
 APP := build/ClaudeTouchBar.app
+DEST := $(HOME)/Applications/Claude Touch Bar.app
+# Its name before it had spaces.
+OLD := $(HOME)/Applications/ClaudeTouchBar.app
 BIN := $(APP)/Contents/MacOS/ClaudeTouchBar
 # Signing with a fixed certificate lets macOS keep the Accessibility permission across
 # builds. Without it, "-" signs each build as if it were a new app.
@@ -28,8 +31,12 @@ dist: all
 
 install: all mascots
 	@mkdir -p ~/Applications
-	rm -rf ~/Applications/ClaudeTouchBar.app
-	cp -R $(APP) ~/Applications/
+	rm -rf "$(DEST)" "$(OLD)"
+	cp -R $(APP) "$(DEST)"
+	# Or Spotlight lists the app twice.
+	rm -rf $(APP)
+	# Or the app can go missing from the Apps view.
+	touch "$(DEST)"
 	@echo "Installed. Open it, then allow it in System Settings > Privacy & Security > Accessibility."
 
 # Draws the app icon again, after a change to scripts/icon.swift.
@@ -46,7 +53,7 @@ clean:
 	rm -rf build
 
 start:
-	open ~/Applications/ClaudeTouchBar.app
+	open "$(DEST)"
 
 stop:
 	osascript -e 'tell application id "dev.local.ClaudeTouchBar" to quit'
