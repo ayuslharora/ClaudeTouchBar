@@ -7,8 +7,13 @@ final class Pill: NSButton {
     /// The words on the button. Changes in place.
     var label = "" {
         didSet {
-            attributedTitle = NSAttributedString(string: label, attributes: [
-                .font: Theme.font(13), .foregroundColor: Theme.ivory])
+            // Always one line: a second one would be cut off by the edge of the bar.
+            let line = NSMutableParagraphStyle()
+            line.lineBreakMode = .byTruncatingTail
+            line.alignment = .center
+            attributedTitle = NSAttributedString(
+                string: label.split(whereSeparator: \.isNewline).joined(separator: " "),
+                attributes: [.font: Theme.font(13), .foregroundColor: Theme.ivory, .paragraphStyle: line])
         }
     }
 
@@ -57,6 +62,166 @@ final class TextLine: NSView {
     }
 }
 
+/// Up to three words, sharing the width equally with a gap between them. Placed by hand, in
+/// one step, so a new set never overlaps or keeps the widths of the one before it.
+final class WordKeys: NSView {
+    private static let gap: CGFloat = 8
+    private let keys: [Pill]
+
+    var words: [String] = [] {
+        didSet {
+            guard words != oldValue else { return }
+            for (i, k) in keys.enumerated() {
+                k.isHidden = i >= words.count
+                if i < words.count { k.label = words[i] }
+            }
+            place()
+        }
+    }
+
+    init(accept: @escaping (Int) -> Void) {
+        keys = (0..<3).map { i in Pill("") { accept(i) } }
+        super.init(frame: .zero)
+        for k in keys { k.isHidden = true; addSubview(k) }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func place() {
+        guard !words.isEmpty, bounds.width > 0 else { return }
+        let n = CGFloat(min(words.count, keys.count)), step = (bounds.width + WordKeys.gap) / n
+        for (i, k) in keys.enumerated() where !k.isHidden {
+            let x = (step * CGFloat(i)).rounded()
+            let end = (step * CGFloat(i + 1)).rounded() - WordKeys.gap
+            k.frame = k.frame(forAlignmentRect: NSRect(x: x, y: 0, width: end - x, height: bounds.height))
+        }
+    }
+
+    override func layout() { super.layout(); place() }
+}
+
+/// The exact limits. They slide out of the ring at the right, and back into it when they close.
+final class Drawer: NSView {
+    private static let opening = 0.42, closing = 0.28
+    private let strip = CALayer(), edge = CAGradientLayer()
+    private var waiting = false                 // to slide out once this view is in the bar
+    private var closedAt = Date.distantPast
+    private(set) var isOpen = false
+    /// Still on the bar, though maybe on its way back into the ring.
+    var isShowing: Bool { isOpen || Date() < closedAt }
+
+    var text = NSAttributedString() {
+        didSet { if text != oldValue { draw() } }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        strip.anchorPoint = .zero
+        strip.isHidden = true
+        layer?.addSublayer(strip)
+        edge.startPoint = CGPoint(x: 0, y: 0.5); edge.endPoint = CGPoint(x: 1, y: 0.5)
+        edge.colors = [NSColor.black.cgColor, NSColor.black.cgColor, NSColor.clear.cgColor]
+        edge.locations = [0, 0.96, 1]
+        layer?.mask = edge
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func open() {
+        guard !isOpen else { return }
+        isOpen = true
+        waiting = true
+        setAccessibilityElement(true)
+        slideOut()
+    }
+
+    /// `atOnce` when something else needs the space now.
+    func close(atOnce: Bool = false) {
+        if isOpen {
+            isOpen = false
+            waiting = false
+            setAccessibilityElement(false)
+            if !atOnce, window != nil, !still {
+                closedAt = Date().addingTimeInterval(Drawer.closing)
+                move(to: bounds.width, in: Drawer.closing, .easeIn)
+                return
+            }
+        } else if !atOnce || !isShowing { return }
+        closedAt = .distantPast
+        hide()
+    }
+
+    /// Called often: puts the text away once it is back in the ring.
+    func tidy() { if !isShowing, !strip.isHidden { hide() } }
+
+    private var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    private func hide() {
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        strip.removeAllAnimations()
+        strip.isHidden = true
+        CATransaction.commit()
+    }
+
+    private func slideOut() {
+        guard waiting, window != nil, bounds.width > 0 else { return }
+        waiting = false
+        let from = strip.isHidden ? bounds.width : strip.presentation()?.position.x ?? bounds.width
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        strip.isHidden = false
+        CATransaction.commit()
+        move(from: from, to: 0, in: still ? 0 : Drawer.opening, .init(controlPoints: 0.16, 1, 0.3, 1))
+    }
+
+    private func move(from: CGFloat? = nil, to x: CGFloat, in time: Double, _ curve: CAMediaTimingFunction) {
+        let start = from ?? strip.presentation()?.position.x ?? strip.position.x
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        strip.position.x = x
+        CATransaction.commit()
+        strip.removeAllAnimations()
+        guard time > 0 else { return }
+        let slide = CABasicAnimation(keyPath: "position.x")
+        slide.fromValue = start; slide.toValue = x
+        slide.duration = time
+        slide.timingFunction = curve
+        strip.add(slide, forKey: "slide")
+    }
+    private func move(to x: CGFloat, in time: Double, _ name: CAMediaTimingFunctionName) {
+        move(to: x, in: time, CAMediaTimingFunction(name: name))
+    }
+
+    private func draw() {
+        setAccessibilityLabel(text.string)
+        guard text.length > 0, bounds.height > 0 else { return }
+        let size = text.size(), text = text
+        let image = NSImage(size: NSSize(width: ceil(size.width), height: bounds.height), flipped: false) { r in
+            text.draw(at: NSPoint(x: 0, y: (r.height - size.height) / 2)); return true
+        }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        strip.contentsScale = 2
+        strip.contents = image.layerContents(forContentsScale: 2)
+        strip.bounds.size = image.size
+        CATransaction.commit()
+    }
+
+    override func layout() {
+        super.layout()
+        guard edge.frame != bounds else { return }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        edge.frame = bounds
+        CATransaction.commit()
+        draw()
+        slideOut()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        slideOut()
+    }
+}
+
 /// The Touch Bar. Normal: mascot · mic · status · limits.
 /// When Claude suggests a reply: mascot · mic · the reply, tap to send · limits.
 /// While you type to Claude: mascot · mic · three words · limits.
@@ -70,11 +235,15 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private let mascot = NSImageView()
     private let status = TextLine(width: Bar.wide)
     private let ticker = Ticker()
+    private let drawer = Drawer()
+    private var tick = 0
     let voice = Voice()
     let suggest = Suggest()
-    private var wordKeys: [Pill] = []
-    private var wordsWidth: NSLayoutConstraint!
-    private var replyWidth: NSLayoutConstraint!
+    private var words: WordKeys!
+    /// Holds the status, the words and the suggested reply, one at a time. They share one item
+    /// because macOS cross-fades items, which drew the old text over the new words.
+    private let middle = NSView()
+    private var middleWidth: NSLayoutConstraint!
     private let limits = Limits()
     private var ring: Pill!
     private var detailsUntil = Date.distantPast
@@ -91,9 +260,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         "Thinking…", "Pondering…", "Noodling on it…", "Connecting the dots…",
         "Mulling it over…", "Having an idea…", "Chasing a thought…", "Percolating…",
     ]
-    private static let normal = ["mascot", "mic", "status", "flex", "limits"]
-    private static let typing = ["mascot", "mic", "words", "flex", "limits"]
-    private static let replying = ["mascot", "mic", "reply", "flex", "limits"]
+    private static let normal = ["mascot", "mic", "middle", "flex", "limits"]
     private static let permission = ["mascot", "ask", "allow", "always", "reject"]
     private static let asking = ["mascot", "ask", "flex", "limits"]
 
@@ -116,25 +283,36 @@ final class Bar: NSObject, NSTouchBarDelegate {
         ticker.translatesAutoresizingMaskIntoConstraints = false
         ticker.isHidden = true
         status.addSubview(ticker)
+        drawer.translatesAutoresizingMaskIntoConstraints = false
+        status.addSubview(drawer)
         NSLayoutConstraint.activate([
+            drawer.leadingAnchor.constraint(equalTo: status.leadingAnchor), drawer.trailingAnchor.constraint(equalTo: status.trailingAnchor),
+            drawer.topAnchor.constraint(equalTo: status.topAnchor), drawer.bottomAnchor.constraint(equalTo: status.bottomAnchor),
             ticker.leadingAnchor.constraint(equalTo: status.leadingAnchor), ticker.trailingAnchor.constraint(equalTo: status.trailingAnchor),
             ticker.topAnchor.constraint(equalTo: status.topAnchor), ticker.bottomAnchor.constraint(equalTo: status.bottomAnchor),
         ])
-        wordKeys = (0..<3).map { i in Pill("") { [unowned self] in suggest.accept(i) } }
-        let words = NSStackView(views: wordKeys)
-        words.spacing = 8
-        words.distribution = .fillEqually
-        wordsWidth = words.widthAnchor.constraint(equalToConstant: Bar.wide)
-        wordsWidth.isActive = true
-        views["words"] = words
+        words = WordKeys { [unowned self] in suggest.accept($0) }
         reply = Pill("") { [unowned self] in sendReply() }
-        reply.lineBreakMode = .byTruncatingTail
-        replyWidth = reply.widthAnchor.constraint(lessThanOrEqualToConstant: Bar.wide)
-        replyWidth.isActive = true
-        views["reply"] = reply
+        middleWidth = middle.widthAnchor.constraint(equalToConstant: Bar.wide)
+        middle.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        for v in [status, words, reply] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            v.isHidden = v !== status
+            middle.addSubview(v)
+            NSLayoutConstraint.activate([
+                v.leadingAnchor.constraint(equalTo: middle.leadingAnchor),
+                v.topAnchor.constraint(equalTo: middle.topAnchor), v.bottomAnchor.constraint(equalTo: middle.bottomAnchor),
+            ])
+        }
+        NSLayoutConstraint.activate([
+            middleWidth, words.trailingAnchor.constraint(equalTo: middle.trailingAnchor),
+            reply.trailingAnchor.constraint(lessThanOrEqualTo: middle.trailingAnchor),
+        ])
+        reply.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        views["middle"] = middle
         model.onReplyTaken = { [unowned self] in replyTaken(in: $0) }
         voice.maySend = { [unowned self] in self.model.current?.state != .permission }
-        views["mascot"] = mascot; views["status"] = status; views["ask"] = ask
+        views["mascot"] = mascot; views["ask"] = ask
         mic = Pill("", width: 56) { [unowned self] in voice.toggle() }
         mic.imagePosition = .imageOnly
         mic.setAccessibilityLabel("Talk to Claude")
@@ -142,6 +320,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         views["mic"] = mic
         ring = Pill("", width: Limits.size.width) { [unowned self] in
             detailsUntil = Date() < detailsUntil ? .distantPast : Date().addingTimeInterval(6)    // tap again to close
+            refresh(tick: tick)         // now, not at the next tick
         }
         ring.isBordered = false
         ring.imagePosition = .imageOnly
@@ -184,9 +363,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
     var closeVisible = false {
         didSet {
             // Make room before the cross appears: the Touch Bar drops items that don't fit.
-            if closeVisible { status.width = Bar.narrow; wordsWidth.constant = Bar.narrow; replyWidth.constant = Bar.narrow }
+            if closeVisible { status.width = Bar.narrow; middleWidth.constant = Bar.narrow }
             touchBar.escapeKeyReplacementItemIdentifier = closeVisible ? nil : Bar.blank
-            if !closeVisible { status.width = Bar.wide; wordsWidth.constant = Bar.wide; replyWidth.constant = Bar.wide }
+            if !closeVisible { status.width = Bar.wide; middleWidth.constant = Bar.wide }
         }
     }
 
@@ -226,6 +405,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
 
     /// Called ~8 times a second while the bar is up.
     func refresh(tick: Int) {
+        self.tick = tick
         let s = model.current
         var mood = Mood.idle
         var text = "Ready"
@@ -268,10 +448,16 @@ final class Bar: NSObject, NSTouchBarDelegate {
         let busy = !fact && [.thinking, .reading, .working].contains(mood)
         status.text = Theme.line(text, size: fact ? 12 : 13,
                                                   color: fact || !dim ? Theme.ivory : Theme.stone, busy: busy ? tick / 2 : nil)
-        if Date() < detailsUntil && voice.message == nil { status.text = limits.details }
+        // The exact limits, for a few seconds after a tap on the ring.
+        if voice.message != nil || s?.state == .permission { drawer.close(atOnce: true) }
+        else if Date() < detailsUntil { drawer.text = limits.details; drawer.open() }
+        else { drawer.close() }
+        drawer.tidy()
+        let detailed = drawer.isShowing
+        if detailed { status.text = NSAttributedString() }
         // Waiting for you: the recap, if there is one, glides through the free space.
         let recap = s?.state == .idle || s?.state == .done ? s?.recap : nil
-        let gliding = recap != nil && mood != .done && voice.message == nil && Date() >= detailsUntil && !noticing
+        let gliding = recap != nil && mood != .done && voice.message == nil && !detailed && !noticing
         if gliding { status.text = NSAttributedString() }
         if ticker.text != recap { ticker.text = recap }
         if ticker.isHidden == gliding { ticker.isHidden = !gliding }
@@ -280,20 +466,13 @@ final class Bar: NSObject, NSTouchBarDelegate {
         suggest.tidy()
         suggest.micOn = voice.message != nil
         if s?.state == .permission { suggest.reset() }
-        let words = suggest.words
-        if !words.isEmpty {
-            for (i, k) in wordKeys.enumerated() {
-                let word = i < words.count ? words[i] : ""
-                if k.label != word { k.label = word }
-                if k.isHidden != word.isEmpty { k.isHidden = word.isEmpty }
-            }
-        }
         // Claude Code's suggested reply, until the recap takes over.
-        let offer = recap == nil && voice.message == nil && Date() >= detailsUntil && !noticing ? model.offer?.text : nil
+        let offer = recap == nil && voice.message == nil && !detailed && !noticing ? model.offer?.text : nil
         if let offer, reply.label != offer + "  ⏎" { reply.label = offer + "  ⏎" }
-        let wanted = s?.state == .permission ? (model.canAnswer ? Bar.permission : Bar.asking)
-            : !words.isEmpty && Date() >= detailsUntil ? Bar.typing
-            : offer != nil ? Bar.replying : Bar.normal
+        let shown: NSView = !suggest.words.isEmpty && !detailed ? words : offer != nil ? reply : status
+        if shown === words { words.words = suggest.words }
+        for v in [status, words, reply] as [NSView] where v.isHidden != (v !== shown) { v.isHidden = v !== shown }
+        let wanted = s?.state == .permission ? (model.canAnswer ? Bar.permission : Bar.asking) : Bar.normal
         if wanted != layout {
             layout = wanted
             touchBar.defaultItemIdentifiers = Bar.identifiers(wanted)

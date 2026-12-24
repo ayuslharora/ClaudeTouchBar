@@ -198,7 +198,7 @@ chef gets three turns out of five.
 | Finish or fix the word you're typing | Tap a suggestion. It adds the space and offers the next word |
 | Speak, then send | Tap the mic, talk, press Return |
 | Send the suggested reply | Tap it |
-| See your exact limits | Tap the ring. Tap again to close |
+| See your exact limits | Tap the ring, and they slide out of it. Tap again to close |
 | Get a recap right now | Type `/recap` in Claude |
 | Turn recaps off | `/config` in Claude |
 | Close the bar for now | Swipe left to right on the mascot or the text, then tap the cross |
