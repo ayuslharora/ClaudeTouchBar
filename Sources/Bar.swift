@@ -99,7 +99,8 @@ final class WordKeys: NSView {
     override func layout() { super.layout(); place() }
 }
 
-/// The exact limits. They slide out of the ring at the right, and back into it when they close.
+/// The exact limits, which slide out of the ring at the right, or Claude Today, which slides out from
+/// behind the mascot at the left. Each goes back the same way when it closes.
 final class Drawer: NSView {
     private static let opening = 0.42, closing = 0.28
     private let strip = CALayer(), edge = CAGradientLayer()
@@ -113,8 +114,14 @@ final class Drawer: NSView {
         didSet { if text != oldValue { draw() } }
     }
 
-    override init(frame: NSRect) {
-        super.init(frame: frame)
+    /// Shown instead of the text.
+    var picture: NSImage? { didSet { if picture !== oldValue { draw() } } }
+    private let fromLeft: Bool
+    private var away: CGFloat { fromLeft ? -bounds.width : bounds.width }
+
+    init(fromLeft: Bool = false) {
+        self.fromLeft = fromLeft
+        super.init(frame: .zero)
         wantsLayer = true
         layer?.masksToBounds = true
         strip.anchorPoint = .zero
@@ -145,7 +152,7 @@ final class Drawer: NSView {
             setAccessibilityElement(false)
             if !atOnce, window != nil, !still {
                 closedAt = Date().addingTimeInterval(Drawer.closing)
-                move(to: bounds.width, in: Drawer.closing, .easeIn)
+                move(to: away, in: Drawer.closing, .easeIn)
                 return
             }
         } else if !atOnce || !isShowing { return }
@@ -168,7 +175,7 @@ final class Drawer: NSView {
     private func slideOut() {
         guard waiting, window != nil, bounds.width > 0 else { return }
         waiting = false
-        let from = strip.isHidden ? bounds.width : strip.presentation()?.position.x ?? bounds.width
+        let from = strip.isHidden ? away : strip.presentation()?.position.x ?? away
         CATransaction.begin(); CATransaction.setDisableActions(true)
         strip.isHidden = false
         CATransaction.commit()
@@ -194,9 +201,9 @@ final class Drawer: NSView {
 
     private func draw() {
         setAccessibilityLabel(text.string)
-        guard text.length > 0, bounds.height > 0 else { return }
+        guard picture != nil || text.length > 0, bounds.height > 0 else { return }
         let size = text.size(), text = text
-        let image = NSImage(size: NSSize(width: ceil(size.width), height: bounds.height), flipped: false) { r in
+        let image = picture ?? NSImage(size: NSSize(width: ceil(size.width), height: bounds.height), flipped: false) { r in
             text.draw(at: NSPoint(x: 0, y: (r.height - size.height) / 2)); return true
         }
         CATransaction.begin(); CATransaction.setDisableActions(true)
@@ -236,6 +243,9 @@ final class Bar: NSObject, NSTouchBarDelegate {
     private let status = TextLine(width: Bar.wide)
     private let ticker = Ticker()
     private let drawer = Drawer()
+    private let today = Today(), todayDrawer = Drawer(fromLeft: true)
+    private var todayUntil = Date.distantPast
+    private var todayDrawn: ([Today.Project], CGFloat)?
     private var tick = 0
     let voice = Voice()
     let suggest = Suggest()
@@ -280,12 +290,20 @@ final class Bar: NSObject, NSTouchBarDelegate {
         let blank = NSView()
         blank.widthAnchor.constraint(equalToConstant: 1).isActive = true
         views["blank"] = blank
+        let tap = NSClickGestureRecognizer(target: self, action: #selector(tappedMascot))
+        tap.allowedTouchTypes = .direct
+        mascot.addGestureRecognizer(tap)
+        mascot.setAccessibilityLabel("Claude today")
         ticker.translatesAutoresizingMaskIntoConstraints = false
         ticker.isHidden = true
         status.addSubview(ticker)
         drawer.translatesAutoresizingMaskIntoConstraints = false
         status.addSubview(drawer)
+        todayDrawer.translatesAutoresizingMaskIntoConstraints = false
+        status.addSubview(todayDrawer)
         NSLayoutConstraint.activate([
+            todayDrawer.leadingAnchor.constraint(equalTo: status.leadingAnchor), todayDrawer.trailingAnchor.constraint(equalTo: status.trailingAnchor),
+            todayDrawer.topAnchor.constraint(equalTo: status.topAnchor), todayDrawer.bottomAnchor.constraint(equalTo: status.bottomAnchor),
             drawer.leadingAnchor.constraint(equalTo: status.leadingAnchor), drawer.trailingAnchor.constraint(equalTo: status.trailingAnchor),
             drawer.topAnchor.constraint(equalTo: status.topAnchor), drawer.bottomAnchor.constraint(equalTo: status.bottomAnchor),
             ticker.leadingAnchor.constraint(equalTo: status.leadingAnchor), ticker.trailingAnchor.constraint(equalTo: status.trailingAnchor),
@@ -320,6 +338,7 @@ final class Bar: NSObject, NSTouchBarDelegate {
         views["mic"] = mic
         ring = Pill("", width: Limits.size.width) { [unowned self] in
             detailsUntil = Date() < detailsUntil ? .distantPast : Date().addingTimeInterval(6)    // tap again to close
+            todayUntil = .distantPast
             refresh(tick: tick)         // now, not at the next tick
         }
         ring.isBordered = false
@@ -389,6 +408,13 @@ final class Bar: NSObject, NSTouchBarDelegate {
         Keys.tap(Keys.returnKey)
     }
 
+    /// Claude Today for a few seconds. Tap again to close.
+    @objc private func tappedMascot() {
+        todayUntil = Date() < todayUntil ? .distantPast : Date().addingTimeInterval(8)
+        detailsUntil = .distantPast
+        refresh(tick: tick)
+    }
+
     private func say(_ text: String) { notice = text; noticeUntil = Date().addingTimeInterval(4) }
 
     @objc private func panned(_ g: NSPanGestureRecognizer) {
@@ -453,11 +479,24 @@ final class Bar: NSObject, NSTouchBarDelegate {
         else if Date() < detailsUntil { drawer.text = limits.details; drawer.open() }
         else { drawer.close() }
         drawer.tidy()
-        let detailed = drawer.isShowing
-        if detailed { status.text = NSAttributedString() }
         // Waiting for you: the recap, if there is one, glides through the free space.
         let recap = s?.state == .idle || s?.state == .done ? s?.recap : nil
-        let gliding = recap != nil && mood != .done && voice.message == nil && !detailed && !noticing
+        // Claude Today, only after a tap on the mascot.
+        today.refresh()
+        let tapped = Date() < todayUntil
+        let mayShow = !today.projects.isEmpty && !drawer.isShowing && voice.message == nil && !noticing && s?.state != .permission
+        if mayShow && tapped {
+            if todayDrawn.map({ $0.0 != today.projects || $0.1 != status.width }) ?? true {
+                todayDrawn = (today.projects, status.width)
+                todayDrawer.picture = today.picture(width: status.width - 14)
+            }
+            todayDrawer.open()
+        } else { todayDrawer.close(atOnce: !mayShow) }
+        todayDrawer.tidy()
+        if tapped && today.projects.isEmpty && !noticing { status.text = Theme.line("No Claude time yet today", size: 12, color: Theme.ivory) }
+        let detailed = drawer.isShowing || (tapped && mayShow)
+        if detailed || todayDrawer.isShowing { status.text = NSAttributedString() }
+        let gliding = recap != nil && mood != .done && voice.message == nil && !detailed && !todayDrawer.isShowing && !noticing
         if gliding { status.text = NSAttributedString() }
         if ticker.text != recap { ticker.text = recap }
         if ticker.isHidden == gliding { ticker.isHidden = !gliding }

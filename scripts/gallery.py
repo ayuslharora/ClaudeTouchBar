@@ -23,6 +23,7 @@ NAMES = {
     "4-wizard": dict(working="Code wizard"),
     "5-scientist": dict(thinking="Mad scientist"),
     "6-detective": dict(reading="Bug detective"),
+    "7-typing": dict(working="Laptop hammerer"),
 }
 def strip(folder, mood):
     frames = []

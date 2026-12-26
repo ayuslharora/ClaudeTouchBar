@@ -174,13 +174,14 @@ number, and only to the app's own socket on your Mac.
 | <img src="docs/detective.gif" width="150" alt="A detective in a brown jacket finding a bug with a magnifying glass"> | **Reading or searching** | Searches the page with his magnifying glass until he finds the bug |
 | <img src="docs/working.gif" width="150" alt="Cooking over a flame"> | **Editing or running** | Tosses dinner over a live flame |
 | <img src="docs/wizard.gif" width="150" alt="A wizard in a purple hat filling a page with code"> | **Editing or running** | Waves his wand, and the code writes itself |
+| <img src="docs/typing.gif" width="150" alt="Seen from the side, hammering a gray laptop with both hands"> | **Editing or running** | Hammers his laptop with one hand after the other |
 | <img src="docs/needs-you.gif" width="150" alt="Hopping with wide eyes beside an exclamation mark"> | **Needs you** | Takes his headphones off and hops about until you answer |
 | <img src="docs/done.gif" width="150" alt="Dancing happily in confetti"> | **Done** | Dances for joy in confetti |
 | <img src="docs/resting.gif" width="150" alt="Asleep in a nightcap"> | **Resting** | Nods off in his nightcap after three quiet minutes, and sometimes wakes himself up |
 | <img src="docs/classic.gif" width="150" alt="The classic mascot jumping and winking"> | **Any time** | The classic Claude takes turns too: he jumps, winks, waddles and spins |
 
 When a moment has more than one mascot, they swap every 15 seconds. While Claude works, the
-chef gets three turns out of five.
+chef gets half of the turns.
 
 ### Add your own
 
@@ -199,6 +200,7 @@ chef gets three turns out of five.
 | Speak, then send | Tap the mic, talk, press Return |
 | Send the suggested reply | Tap it |
 | See your exact limits | Tap the ring, and they slide out of it. Tap again to close |
+| See your time with Claude today, by project | Tap the mascot. Tap again to close |
 | Get a recap right now | Type `/recap` in Claude |
 | Turn recaps off | `/config` in Claude |
 | Close the bar for now | Swipe left to right on the mascot or the text, then tap the cross |
@@ -233,6 +235,8 @@ chef gets three turns out of five.
 - **The recap** comes from the end of the session log that Claude Code keeps in `~/.claude`. The
   app takes only the recap line.
 - **Plan limits** are saved as percentages and reset times, and nothing else.
+- **Claude Today** adds up your time from the same logs. It uses only the time and folder of each
+  line, never your messages, and saves nothing.
 - **The VS Code extension** (optional) sends the active terminal's process number to the app's
   socket, and nothing else.
 - **Your voice** goes through Claude Code's own `/voice`. The app never uses the microphone.
